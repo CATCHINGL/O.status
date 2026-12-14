@@ -11,6 +11,44 @@ internal class IndicatorPainter {
 
     private val outlinePaint = Paint()
     private val labelBounds = Rect()
+    private val networkTypeface = Typeface.create(Typeface.DEFAULT, 600, false)
+    private val wifi = WifiShape()
+    private val compactWifi = WifiShape(scale = 0.94f, offsetY = -18f)
+
+    private class WifiShape(scale: Float = 1f, offsetY: Float = 0f) {
+        val strokeWidth = 21f * scale
+        val outer = Path().apply {
+            moveTo(171f, 194f)
+            cubicTo(205f, 160f, 269f, 160f, 304f, 194f)
+        }
+        val inner = Path().apply {
+            moveTo(199f, 224f)
+            cubicTo(220f, 203f, 256f, 203f, 277f, 224f)
+        }
+        val terminal = Path().apply {
+            moveTo(237f, 238f)
+            cubicTo(223f, 238f, 215f, 247f, 215f, 255f)
+            cubicTo(215f, 262f, 226f, 273f, 233f, 279f)
+            cubicTo(236f, 282f, 239f, 282f, 242f, 279f)
+            cubicTo(249f, 273f, 260f, 262f, 260f, 255f)
+            cubicTo(260f, 247f, 251f, 238f, 237f, 238f)
+            close()
+        }
+
+        init {
+            if (scale != 1f || offsetY != 0f) {
+                // Visible bounds including the round outer stroke: [160.5, 158] to [314.5, 281.25].
+                val matrix = Matrix().apply {
+                    setScale(scale, scale, 237.5f, 219.625f)
+                    postTranslate(0f, offsetY)
+                }
+                outer.transform(matrix)
+                inner.transform(matrix)
+                terminal.transform(matrix)
+            }
+        }
+    }
+
     private val airplane = Path().apply {
         // Original path, rotated 90° clockwise and fitted to the bottom slot once.
         // (x, y) -> (237 + 0.7 * (229 - y), 349 + 0.7 * (x - 237))
@@ -38,6 +76,10 @@ internal class IndicatorPainter {
         lineTo(283.2f, 357.4f)
         cubicTo(291.6f, 356.7f, 297.2f, 353.9f, 297.2f, 349f)
         close()
+        transform(Matrix().apply {
+            setScale(0.9f, 0.9f, 237f, 349f)
+            postTranslate(0f, -3f)
+        })
     }
 
     fun draw(c: Canvas, width: Int, height: Int, appearance: IndicatorAppearance, density: Float) {
@@ -116,36 +158,29 @@ internal class IndicatorPainter {
             drawPart(outlineColour, outlineWidth) { c.drawText(label, X(237f), batteryTextY, it) }
         }
 
-        val center = appearance.center
-        if (center is CenterIcon.Wifi) {
-            paint.style = Paint.Style.STROKE; paint.strokeWidth = 21f*s; paint.strokeCap = Paint.Cap.ROUND
-            Path().also { path ->
-                path.moveTo(X(171f),Y(194f)); path.cubicTo(X(205f),Y(160f),X(269f),Y(160f),X(304f),Y(194f))
-                paint.color = if (center.litArcs >= 2) center.active else center.inactive
-                drawPart(outlineColour, outlineWidth) { c.drawPath(path, it) }
-            }
-            Path().also { path ->
-                path.moveTo(X(199f),Y(224f)); path.cubicTo(X(220f),Y(203f),X(256f),Y(203f),X(277f),Y(224f))
-                paint.color = if (center.litArcs >= 1) center.active else center.inactive
-                drawPart(outlineColour, outlineWidth) { c.drawPath(path, it) }
-            }
-            val terminal = Path().apply {
-                moveTo(X(237f),Y(238f)); cubicTo(X(223f),Y(238f),X(215f),Y(247f),X(215f),Y(255f))
-                cubicTo(X(215f),Y(262f),X(226f),Y(273f),X(233f),Y(279f)); cubicTo(X(236f),Y(282f),X(239f),Y(282f),X(242f),Y(279f))
-                cubicTo(X(249f),Y(273f),X(260f),Y(262f),X(260f),Y(255f)); cubicTo(X(260f),Y(247f),X(251f),Y(238f),X(237f),Y(238f)); close()
-            }
-            paint.style = Paint.Style.FILL; paint.color = center.active
-            drawPart(outlineColour, outlineWidth) { c.drawPath(terminal, it) }
-        }
-
-        // These shapes use the same design coordinates as the ring.
         val saved = c.save()
-        c.translate(X(0f), Y(0f))
+        c.translate(width / 2f - 237f * s, height / 2f - 211f * s)
         c.scale(s, s)
         val stroke = outlineWidth / s
+        val center = appearance.center
+        val bottom = appearance.bottom
+        if (center is CenterIcon.Wifi) {
+            val compact = bottom is BottomIcon.Airplane ||
+                (bottom is BottomIcon.Dots && bottom.signal.otherLevel != null)
+            val shape = if (compact) compactWifi else wifi
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = shape.strokeWidth
+            paint.color = if (center.litArcs >= 2) center.active else center.inactive
+            drawPart(outlineColour, stroke) { c.drawPath(shape.outer, it) }
+            paint.color = if (center.litArcs >= 1) center.active else center.inactive
+            drawPart(outlineColour, stroke) { c.drawPath(shape.inner, it) }
+            paint.style = Paint.Style.FILL
+            paint.color = center.active
+            drawPart(outlineColour, stroke) { c.drawPath(shape.terminal, it) }
+        }
         paint.style = Paint.Style.FILL
         if (center is CenterIcon.Bars) drawCellular(c, center.signal, true, outlineColour, stroke)
-        when (val bottom = appearance.bottom) {
+        when (bottom) {
             is BottomIcon.Dots -> drawCellular(c, bottom.signal, false, outlineColour, stroke)
             is BottomIcon.Airplane -> {
                 paint.color = bottom.colour
@@ -153,12 +188,13 @@ internal class IndicatorPainter {
             }
             is BottomIcon.Network -> {
                 paint.color = bottom.colour
-                paint.typeface = Typeface.DEFAULT_BOLD
-                paint.textAlign = Paint.Align.CENTER
-                paint.textSize = 100f
+                paint.typeface = networkTypeface
+                paint.textAlign = Paint.Align.LEFT
+                paint.textSize = 96f
                 paint.getTextBounds(bottom.label, 0, bottom.label.length, labelBounds)
-                val baseline = 348f - labelBounds.exactCenterY()
-                drawPart(outlineColour, stroke) { c.drawText(bottom.label, 237f, baseline, it) }
+                val labelX = 237f - labelBounds.exactCenterX()
+                val baseline = 334f - labelBounds.exactCenterY()
+                drawPart(outlineColour, stroke) { c.drawText(bottom.label, labelX, baseline, it) }
             }
             BottomIcon.None -> Unit
         }
@@ -169,6 +205,10 @@ internal class IndicatorPainter {
         c: Canvas, signal: CellularSignal, bars: Boolean, outlineColour: Int, stroke: Float
     ) {
         val other = signal.otherLevel
+        val mainBottom = if (other == null) 243f else 214f
+        val firstHeight = if (other == null) 51f else 46f
+        val mainRadius = if (other == null) 11.5f else 9f
+
         // Paint all outlines first so a wide stroke cannot cover a neighbouring bar.
         fun row(level: Int, secondary: Boolean, outline: Boolean) {
             for (i in 0..3) {
@@ -178,13 +218,15 @@ internal class IndicatorPainter {
                     paint.alpha = Color.alpha(colour) * Color.alpha(outlineColour) / 255
                 } else paint.color = colour
                 if (bars) {
-                    val left = 159f + 42f * i
-                    val bottom = if (secondary) 278f else if (other == null) 264f else 244f
-                    val top = if (secondary) 256f else bottom - 46f - 22f * i
-                    val radius = if (secondary) 8f else 10f
-                    c.drawRoundRect(left, top, left + 30f, bottom, radius, radius, paint)
+                    val cx = 181.5f + 37f * i
+                    if (secondary) {
+                        c.drawRoundRect(cx - 10.5f, 225f, cx + 10.5f, 244f, 7f, 7f, paint)
+                    } else {
+                        val top = mainBottom - firstHeight - 12f * i
+                        c.drawRoundRect(cx - 11.5f, top, cx + 11.5f, mainBottom, mainRadius, mainRadius, paint)
+                    }
                 } else if (other != null) {
-                    c.drawCircle(162f + 50f * i, if (secondary) 372f else 322f, 16f, paint)
+                    c.drawCircle(171f + 44f * i, if (secondary) 366f else 322f, 14f, paint)
                 } else {
                     val x = when (i) { 0 -> 143f; 1 -> 202f; 2 -> 272f; else -> 331f }
                     c.drawCircle(x, if (i == 0 || i == 3) 342f else 372f, 18f, paint)
