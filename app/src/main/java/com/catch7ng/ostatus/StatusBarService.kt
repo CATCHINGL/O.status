@@ -196,14 +196,14 @@ class StatusBarService : Service() {
 
 
     private val batteryRx = object : BroadcastReceiver() {
-        override fun onReceive(c: Context?, i: Intent?) {
+        override fun onReceive(c: Context, i: Intent) {
             if (!::v.isInitialized) return
-            val level=i?.getIntExtra(BatteryManager.EXTRA_LEVEL,0)?:0
-            val scale=i?.getIntExtra(BatteryManager.EXTRA_SCALE,100)?:100
-            val st=i?.getIntExtra(BatteryManager.EXTRA_STATUS,-1)?:-1
+            val level = i.getIntExtra(BatteryManager.EXTRA_LEVEL, 0)
+            val scale = i.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
+            val status = i.getIntExtra(BatteryManager.EXTRA_STATUS, BatteryManager.BATTERY_STATUS_UNKNOWN)
+            val plugged = i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0
             val percent = if (scale > 0) (level * 100 / scale).coerceIn(0, 100) else 0
-            val charging = st == BatteryManager.BATTERY_STATUS_CHARGING || st == BatteryManager.BATTERY_STATUS_FULL
-            v.setBattery(percent, charging)
+            v.setBattery(percent, plugged && status == BatteryManager.BATTERY_STATUS_CHARGING)
         }
     }
 

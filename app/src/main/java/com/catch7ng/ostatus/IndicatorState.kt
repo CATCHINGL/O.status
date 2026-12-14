@@ -54,8 +54,8 @@ internal class IndicatorInputs(
         val lowBattery = batteryPercent <= style.lowBatteryThreshold
         val showNumber = batteryPercentageEnabled || (lowBattery && style.lowBatteryPercentageEnabled)
         val batteryColor = when {
-            batteryPercent == 0 -> Color.TRANSPARENT // No progress arc is visible.
-            batteryPercent >= 100 || charging -> colour(ColourPart.CHARGING)
+            batteryPercent == 0 -> Color.TRANSPARENT
+            charging -> colour(ColourPart.CHARGING)
             powerSaveMode && style.powerSaveColourEnabled -> colour(ColourPart.POWER_SAVE)
             lowBattery -> colour(ColourPart.LOW_BATTERY)
             else -> colour(ColourPart.ARC)
