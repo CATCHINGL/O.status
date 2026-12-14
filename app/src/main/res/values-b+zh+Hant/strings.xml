@@ -65,6 +65,7 @@
     <string name="primary_colour">主色</string>
     <string name="battery_arc">電量弧線</string>
     <string name="charging_colour">充電顏色</string>
+    <string name="bolt_colour">閃電顏色</string>
     <string name="low_battery_colour">低電量顏色</string>
     <string name="power_save_colour">省電模式顏色</string>
     <string name="battery_number">電量數字</string>
@@ -85,6 +86,7 @@
     <string name="low_battery_threshold">低電量閾值</string>
     <string name="low_battery_percentage">低電量時顯示百分比</string>
     <string name="low_battery_percentage_description">電量為 %1$s 或以下時顯示百分比。</string>
+    <string name="charging_icon_enabled">充電時顯示圖示</string>
     <string name="power_save_colour_enabled">開啟省電模式時變色</string>
     <string name="dnd_avoidance">勿擾避讓</string>
     <string name="dnd_avoidance_hint">僅在指示器位於右側時生效。</string>

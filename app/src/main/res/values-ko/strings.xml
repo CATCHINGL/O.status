@@ -65,6 +65,7 @@
     <string name="primary_colour">기본 색상</string>
     <string name="battery_arc">배터리 잔량 곡선</string>
     <string name="charging_colour">충전 색상</string>
+    <string name="bolt_colour">번개 아이콘 색상</string>
     <string name="low_battery_colour">배터리 부족 시 색상</string>
     <string name="power_save_colour">절전 모드 색상</string>
     <string name="battery_number">배터리 숫자</string>
@@ -85,6 +86,7 @@
     <string name="low_battery_threshold">배터리 부족 기준</string>
     <string name="low_battery_percentage">배터리 잔량이 적을 때 백분율 표시</string>
     <string name="low_battery_percentage_description">배터리 잔량이 %1$s 이하일 때 백분율을 표시합니다.</string>
+    <string name="charging_icon_enabled">충전 중 아이콘 표시</string>
     <string name="power_save_colour_enabled">절전 모드를 켜면 색상 변경</string>
     <string name="dnd_avoidance">방해 금지 시 이동</string>
     <string name="dnd_avoidance_hint">오른쪽에 표시할 때만 적용됩니다.</string>

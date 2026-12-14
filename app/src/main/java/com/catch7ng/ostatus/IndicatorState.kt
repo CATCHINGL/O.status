@@ -52,7 +52,12 @@ internal class IndicatorInputs(
         }
         val wifi = colour(ColourPart.WIFI)
         val lowBattery = batteryPercent <= style.lowBatteryThreshold
-        val showNumber = batteryPercentageEnabled || (lowBattery && style.lowBatteryPercentageEnabled)
+        val batteryTop = when {
+            batteryPercentageEnabled || (lowBattery && style.lowBatteryPercentageEnabled) ->
+                BatteryTop.Percentage(colour(ColourPart.NUMBER))
+            charging && style.chargingIconEnabled -> BatteryTop.Bolt(colour(ColourPart.BOLT))
+            else -> BatteryTop.None
+        }
         val batteryColor = when {
             batteryPercent == 0 -> Color.TRANSPARENT
             charging -> colour(ColourPart.CHARGING)
@@ -82,10 +87,9 @@ internal class IndicatorInputs(
         } else null
         return IndicatorAppearance(
             track = custom[ColourPart.TRACK] ?: dim(primary),
-            number = if (showNumber) colour(ColourPart.NUMBER) else Color.TRANSPARENT,
             batteryPercent = batteryPercent,
             batteryColor = batteryColor,
-            showPercentage = showNumber,
+            batteryTop = batteryTop,
             center = center,
             bottom = bottom,
             outline = outline
@@ -96,16 +100,21 @@ internal class IndicatorInputs(
 /** Values used by the drawing code. Constructor properties participate in equality automatically. */
 internal data class IndicatorAppearance(
     val track: Int,
-    val number: Int,
     val batteryPercent: Int,
     val batteryColor: Int,
-    val showPercentage: Boolean,
+    val batteryTop: BatteryTop,
     val center: CenterIcon,
     val bottom: BottomIcon,
     val outline: IndicatorOutline?
 )
 
 internal data class IndicatorOutline(val colour: Int, val widthDp: Float)
+
+internal sealed interface BatteryTop {
+    data class Percentage(val colour: Int) : BatteryTop
+    data class Bolt(val colour: Int) : BatteryTop
+    data object None : BatteryTop
+}
 
 internal data class CellularSignal(
     val dataLevel: Int,

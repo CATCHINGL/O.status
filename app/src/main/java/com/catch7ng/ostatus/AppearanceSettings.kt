@@ -18,6 +18,7 @@ internal enum class ColourPart(
     PRIMARY(R.string.primary_colour, resetToDefault = true),
     ARC(R.string.battery_arc),
     CHARGING(R.string.charging_colour, 0xFF34C759.toInt()),
+    BOLT(R.string.bolt_colour),
     LOW_BATTERY(R.string.low_battery_colour, 0xFFFF3B30.toInt()),
     POWER_SAVE(R.string.power_save_colour, 0xFFFFCC00.toInt()),
     TRACK(R.string.battery_track), NUMBER(R.string.battery_number),
@@ -37,6 +38,7 @@ internal data class AppearanceSettings(
     val outlineWidthDp: Float,
     val lowBatteryPercentageEnabled: Boolean,
     val lowBatteryThreshold: Int,
+    val chargingIconEnabled: Boolean,
     val powerSaveColourEnabled: Boolean
 ) {
     fun primary(night: Boolean) = when (base) {
@@ -59,6 +61,7 @@ internal data class AppearanceSettings(
         const val LOW_BATTERY_THRESHOLD = "indicator_low_battery_threshold"
         const val DEFAULT_LOW_BATTERY_THRESHOLD = 20
         val lowBatteryRange = 1..99
+        const val CHARGING_ICON_ENABLED = "indicator_charging_icon_enabled"
         const val POWER_SAVE_COLOUR_ENABLED = "indicator_power_save_colour_enabled"
         private const val GREY = 0xFF808080.toInt()
         private const val LIGHT_GREY = 0xFFBDBDBD.toInt()
@@ -104,6 +107,7 @@ internal data class AppearanceSettings(
                 lowBatteryPercentageEnabled = prefs.getBoolean(LOW_BATTERY_PERCENTAGE, true),
                 lowBatteryThreshold = prefs.getInt(LOW_BATTERY_THRESHOLD, DEFAULT_LOW_BATTERY_THRESHOLD)
                     .coerceIn(lowBatteryRange),
+                chargingIconEnabled = prefs.getBoolean(CHARGING_ICON_ENABLED, true),
                 powerSaveColourEnabled = prefs.getBoolean(POWER_SAVE_COLOUR_ENABLED, true)
             )
         }

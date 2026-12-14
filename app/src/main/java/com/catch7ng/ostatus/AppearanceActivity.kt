@@ -15,6 +15,7 @@ class AppearanceActivity : SettingsPageActivity() {
     private lateinit var batterySwitch: OStatusSwitch
     private lateinit var lowBatterySwitch: OStatusSwitch
     private lateinit var lowBatteryDescription: TextView
+    private lateinit var chargingIconSwitch: OStatusSwitch
     private lateinit var powerSaveSwitch: OStatusSwitch
     private lateinit var customSwitch: OStatusSwitch
     private lateinit var outlineSwitch: OStatusSwitch
@@ -110,6 +111,13 @@ class AppearanceActivity : SettingsPageActivity() {
             true
         }
         behavior.addView(percentageRow)
+        chargingIconSwitch = row(behavior, R.string.charging_icon_enabled)
+            .addToggle(settings.chargingIconEnabled) { enabled ->
+                prefs.edit().putBoolean(AppearanceSettings.CHARGING_ICON_ENABLED, enabled).apply()
+                settings = settings.copy(chargingIconEnabled = enabled)
+                updateSamples()
+                true
+            }
         powerSaveSwitch = row(behavior, R.string.power_save_colour_enabled)
             .addToggle(settings.powerSaveColourEnabled) { enabled ->
                 prefs.edit().putBoolean(AppearanceSettings.POWER_SAVE_COLOUR_ENABLED, enabled).apply()
@@ -238,6 +246,7 @@ class AppearanceActivity : SettingsPageActivity() {
             autoSwitch.isOn = settings.automatic
             batterySwitch.isOn = prefs.getBoolean("battery_percentage", false)
             lowBatterySwitch.isOn = settings.lowBatteryPercentageEnabled
+            chargingIconSwitch.isOn = settings.chargingIconEnabled
             powerSaveSwitch.isOn = settings.powerSaveColourEnabled
             customSwitch.isOn = isCustom
             outlineSwitch.isOn = settings.outlineEnabled

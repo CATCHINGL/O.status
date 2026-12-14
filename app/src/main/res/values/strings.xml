@@ -76,6 +76,7 @@
     <string name="primary_colour">Primary colour</string>
     <string name="battery_arc">Battery arc</string>
     <string name="charging_colour">Charging colour</string>
+    <string name="bolt_colour">Lightning bolt colour</string>
     <string name="low_battery_colour">Low battery colour</string>
     <string name="power_save_colour">Power saving colour</string>
     <string name="battery_number">Battery number</string>
@@ -96,6 +97,7 @@
     <string name="low_battery_threshold">Low battery threshold</string>
     <string name="low_battery_percentage">Show percentage on low battery</string>
     <string name="low_battery_percentage_description">Displays the percentage at %1$s or below.</string>
+    <string name="charging_icon_enabled">Show icon while charging</string>
     <string name="power_save_colour_enabled">Change colour in power saving mode</string>
     <string name="dnd_avoidance">Do Not Disturb avoidance</string>
     <string name="dnd_avoidance_hint">Applies to the right-side indicator.</string>

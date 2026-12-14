@@ -10,6 +10,14 @@ internal class IndicatorPainter {
     }
 
     private val outlinePaint = Paint()
+    private val batteryBounds = RectF(237f - 163f, 211f - 163f, 237f + 163f, 211f + 163f)
+    private val numberPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        typeface = Typeface.DEFAULT_BOLD
+        textSize = 92f
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+    }
+    private val numberBaseline = numberPaint.fontMetrics.run { 60f - (ascent + descent) / 2f }
     private val labelBounds = Rect()
     private val networkTypeface = Typeface.create(Typeface.DEFAULT, 600, false)
     private val wifi = WifiShape()
@@ -47,6 +55,23 @@ internal class IndicatorPainter {
                 terminal.transform(matrix)
             }
         }
+    }
+
+    private val chargingBolt = Path().apply {
+        // Centred on the percentage label at (237, 60).
+        moveTo(244f, 21f)
+        quadTo(247f, 18f, 251f, 20f)
+        quadTo(254f, 22f, 252f, 26f)
+        lineTo(242f, 51f)
+        lineTo(260f, 51f)
+        quadTo(268f, 51f, 263f, 58f)
+        lineTo(230f, 99f)
+        quadTo(227f, 102f, 223f, 100f)
+        quadTo(220f, 98f, 222f, 94f)
+        lineTo(232f, 69f)
+        lineTo(214f, 69f)
+        quadTo(206f, 69f, 211f, 62f)
+        close()
     }
 
     private val airplane = Path().apply {
@@ -90,78 +115,11 @@ internal class IndicatorPainter {
         val outlineColour = outline?.colour ?: Color.TRANSPARENT
         // Keep the standard scale when the existing margin fits the outline.
         val s = minOf(size / 436f, (size / 2f - outlineWidth) / 200f)
-        fun X(v: Float) = width / 2f + (v - 237f) * s
-        fun Y(v: Float) = height / 2f + (v - 211f) * s
-
-        val cx = X(237f); val cy = Y(211f); val r = 163f * s
-        val rect = RectF(cx-r, cy-r, cx+r, cy+r)
-
-        val batteryPercent = appearance.batteryPercent
-        fun drawArc(start: Float, sweep: Float) =
-            drawPart(outlineColour, outlineWidth) { c.drawArc(rect, start, sweep, false, it) }
-
-        paint.style = Paint.Style.STROKE
-        paint.strokeWidth = 26f * s
-        paint.strokeCap = Paint.Cap.ROUND
-
-        if (!appearance.showPercentage) {
-            val start = 151.5f
-            val sweep = 237f
-            paint.color = appearance.track
-            drawArc(start, sweep)
-            paint.color = appearance.batteryColor
-            drawArc(start, sweep * (batteryPercent.coerceIn(0,100)/100f))
-        } else {
-            // Percentage mode is derived from the ORIGINAL locked C-ring.
-            // Same centre, radius, stroke and LOWER ENDPOINTS. Only the top
-            // portion is opened to make room for the battery number.
-            val originalStart = 151.5f
-            val originalEnd = 151.5f + 237f
-
-            // Top opening boundaries. These alter only the upper portion of the
-            // original track; the lower endpoints remain exactly at 151.5°/388.5°.
-            val isFullBattery = batteryPercent >= 100
-            val leftTopEnd = if (isFullBattery) 231f else 236f
-            val rightTopStart = if (isFullBattery) 309f else 304f
-            val leftSweep = leftTopEnd - originalStart
-            val rightSweep = originalEnd - rightTopStart
-
-            paint.color = appearance.track
-            drawArc(originalStart, leftSweep)
-            drawArc(rightTopStart, rightSweep)
-
-            // Preserve the original battery-progress direction and total 237°
-            // scale. The hidden top gap simply clips the part that would pass
-            // behind the number.
-            val progressEnd = originalStart +
-                237f * (batteryPercent.coerceIn(0,100) / 100f)
-            paint.color = appearance.batteryColor
-
-            val leftProgressEnd = minOf(progressEnd, leftTopEnd)
-            if (leftProgressEnd > originalStart) {
-                drawArc(originalStart, leftProgressEnd - originalStart)
-            }
-            if (progressEnd > rightTopStart) {
-                val rightProgressEnd = minOf(progressEnd, originalEnd)
-                drawArc(rightTopStart, rightProgressEnd - rightTopStart)
-            }
-
-            // Keep the user-approved number scale from the previous preview.
-            paint.style = Paint.Style.FILL
-            paint.color = appearance.number
-            paint.textAlign = Paint.Align.CENTER
-            paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-            paint.textSize = 92f * s
-            val fmBattery = paint.fontMetrics
-            val batteryTextY = Y(60f) - (fmBattery.ascent + fmBattery.descent)/2f
-            val label = batteryPercent.coerceIn(0, 100).toString()
-            drawPart(outlineColour, outlineWidth) { c.drawText(label, X(237f), batteryTextY, it) }
-        }
-
         val saved = c.save()
         c.translate(width / 2f - 237f * s, height / 2f - 211f * s)
         c.scale(s, s)
         val stroke = outlineWidth / s
+        drawBattery(c, appearance, outlineColour, stroke)
         val center = appearance.center
         val bottom = appearance.bottom
         if (center is CenterIcon.Wifi) {
@@ -199,6 +157,58 @@ internal class IndicatorPainter {
             BottomIcon.None -> Unit
         }
         c.restoreToCount(saved)
+    }
+
+    private fun drawBattery(c: Canvas, appearance: IndicatorAppearance, outlineColour: Int, stroke: Float) {
+        val top = appearance.batteryTop
+        val percent = appearance.batteryPercent.coerceIn(0, 100)
+        val label = if (top is BatteryTop.Percentage) percent.toString() else null
+        val labelX = if (label != null) 237f - numberPaint.measureText(label) / 2f else 0f
+        val start = 151.5f
+        val sweep = 237f
+        val progress = sweep * (percent / 100f)
+        fun arc(from: Float, length: Float) {
+            if (length <= 0f) return
+            drawPart(outlineColour, stroke) { c.drawArc(batteryBounds, from, length, false, it) }
+        }
+
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = 26f
+        paint.strokeCap = Paint.Cap.ROUND
+        if (top != BatteryTop.None) {
+            val halfGap = when {
+                top is BatteryTop.Bolt -> 22f
+                percent == 100 -> 39f
+                else -> 34f
+            }
+            val leftSweep = 270f - halfGap - start
+            val rightStart = 270f + halfGap
+            paint.color = appearance.track
+            arc(start, leftSweep)
+            arc(rightStart, start + sweep - rightStart)
+            paint.color = appearance.batteryColor
+            arc(start, minOf(progress, leftSweep))
+            arc(rightStart, start + progress - rightStart)
+        } else {
+            paint.color = appearance.track
+            arc(start, sweep)
+            paint.color = appearance.batteryColor
+            arc(start, progress)
+        }
+
+        paint.style = Paint.Style.FILL
+        when (top) {
+            is BatteryTop.Percentage -> {
+                paint.set(numberPaint)
+                paint.color = top.colour
+                drawPart(outlineColour, stroke) { c.drawText(checkNotNull(label), labelX, numberBaseline, it) }
+            }
+            is BatteryTop.Bolt -> {
+                paint.color = top.colour
+                drawPart(outlineColour, stroke) { c.drawPath(chargingBolt, it) }
+            }
+            BatteryTop.None -> Unit
+        }
     }
 
     private fun drawCellular(
