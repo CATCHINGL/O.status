@@ -49,7 +49,7 @@ class MainActivity : SettingsPageActivity() {
     }
 
     override fun addSettings(content: LinearLayout) {
-        sectionTitle(content, getString(R.string.section_status_bar))
+        addSectionTitle(content, R.string.section_status_bar)
         val mainCard = card()
         val onRow = row(getString(R.string.status_bar))
         onRow.addToggle(prefs.getBoolean("duo_enabled", true)) { requested ->
@@ -67,12 +67,12 @@ class MainActivity : SettingsPageActivity() {
         mainCard.addView(onRow)
         content.addView(mainCard)
 
-        sectionTitle(content, getString(R.string.section_permissions))
+        addSectionTitle(content, R.string.section_permissions)
         permissions = PermissionRows(this, grantedOnly = false)
         permissions.card.addView(navigationRow(R.string.allowed_permissions, AllowedPermissionsActivity::class.java))
         content.addView(permissions.card)
 
-        sectionTitle(content, getString(R.string.section_appearance))
+        addSectionTitle(content, R.string.section_appearance)
         val appearance = SettingsCard(this, cardColor, separator)
         appearance.addView(navigationRow(R.string.indicator_appearance, AppearanceActivity::class.java))
         val languageLabel = TextView(this).apply {
@@ -83,7 +83,7 @@ class MainActivity : SettingsPageActivity() {
         appearance.addView(navigationRow(R.string.language, LanguageActivity::class.java, languageLabel))
         content.addView(appearance)
 
-        sectionTitle(content, getString(R.string.section_options))
+        addSectionTitle(content, R.string.section_options)
         val options = card()
         options.addView(navigationRow(R.string.details, DetailsActivity::class.java))
         content.addView(options)
@@ -133,13 +133,6 @@ class MainActivity : SettingsPageActivity() {
     private fun displayVersion(): String {
         val raw = packageManager.getPackageInfo(packageName, 0).versionName ?: "2.0.0"
         return raw
-    }
-
-    private fun sectionTitle(parent: LinearLayout, title: String) {
-        parent.addView(TextView(this).apply {
-            text = title; textSize = 12f; setTextColor(secondary)
-            setPadding(dp(16), dp(18), 0, dp(6))
-        })
     }
 
     private fun card() = SettingsCard(this, cardColor)

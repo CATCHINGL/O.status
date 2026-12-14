@@ -37,6 +37,26 @@ abstract class SettingsPageActivity : AppCompatActivity() {
 
     internal fun dp(value: Int) = (value * resources.displayMetrics.density + 0.5f).toInt()
 
+    internal fun addSectionTitle(parent: LinearLayout, @StringRes title: Int, action: View? = null) {
+        val label = TextView(this).apply {
+            setText(title)
+            textSize = 12f
+            setTextColor(secondary)
+            isAccessibilityHeading = true
+        }
+        if (action == null) {
+            label.setPaddingRelative(dp(16), dp(18), 0, dp(6))
+            parent.addView(label)
+        } else {
+            parent.addView(LinearLayout(this).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                setPaddingRelative(dp(16), 0, 0, 0)
+                addView(label, LinearLayout.LayoutParams(-2, -2))
+                addView(action, LinearLayout.LayoutParams(dp(48), dp(48)))
+            })
+        }
+    }
+
     internal fun helpButton(description: Int, open: () -> Unit) = ImageButton(this).apply {
         setImageResource(R.drawable.ic_circle_exclamation)
         scaleType = ImageView.ScaleType.CENTER
