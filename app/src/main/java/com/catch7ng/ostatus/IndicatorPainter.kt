@@ -18,6 +18,7 @@ internal class IndicatorPainter {
         strokeJoin = Paint.Join.ROUND
     }
     private val numberBaseline = numberPaint.fontMetrics.run { 60f - (ascent + descent) / 2f }
+    private var cutout: BatteryCutout? = null
     private val labelBounds = Rect()
     private val networkTypeface = Typeface.create(Typeface.DEFAULT, 600, false)
     private val wifi = WifiShape()
@@ -175,7 +176,7 @@ internal class IndicatorPainter {
         paint.style = Paint.Style.STROKE
         paint.strokeWidth = 26f
         paint.strokeCap = Paint.Cap.ROUND
-        if (top != BatteryTop.None) {
+        if (appearance.segmentedBattery && top != BatteryTop.None) {
             val halfGap = when {
                 top is BatteryTop.Bolt -> 22f
                 percent == 100 -> 39f
@@ -190,10 +191,17 @@ internal class IndicatorPainter {
             arc(start, minOf(progress, leftSweep))
             arc(rightStart, start + progress - rightStart)
         } else {
+            // Clip both the track and progress, including their outlines, without erasing the background.
+            val saved = if (top != BatteryTop.None) {
+                val count = c.save()
+                c.clipOutPath(batteryCutout(label, labelX, stroke))
+                count
+            } else null
             paint.color = appearance.track
             arc(start, sweep)
             paint.color = appearance.batteryColor
             arc(start, progress)
+            if (saved != null) c.restoreToCount(saved)
         }
 
         paint.style = Paint.Style.FILL
@@ -209,6 +217,34 @@ internal class IndicatorPainter {
             }
             BatteryTop.None -> Unit
         }
+    }
+
+    private class BatteryCutout(val label: String?, val stroke: Float, val path: Path)
+
+    private fun batteryCutout(label: String?, x: Float, stroke: Float): Path {
+        cutout?.let { if (it.label == label && it.stroke == stroke) return it.path }
+        val symbol = if (label == null) chargingBolt else Path().also {
+            numberPaint.getTextPath(label, 0, label.length, x, numberBaseline, it)
+        }
+        val mask = Path()
+        val border = Paint().apply {
+            style = Paint.Style.STROKE
+            strokeJoin = Paint.Join.ROUND
+            strokeWidth = 2f * (20f + stroke)
+        }
+        border.getFillPath(symbol, mask)
+        // Fill each contour separately so the arc cannot show through holes in digits like 0 and 8.
+        val contours = PathMeasure(symbol, true)
+        val contour = Path()
+        do {
+            contour.rewind()
+            if (contours.getSegment(0f, contours.length, contour, true)) {
+                contour.close()
+                mask.op(contour, Path.Op.UNION)
+            }
+        } while (contours.nextContour())
+        cutout = BatteryCutout(label, stroke, mask)
+        return mask
     }
 
     private fun drawCellular(

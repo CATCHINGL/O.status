@@ -87,6 +87,11 @@
     <string name="low_battery_percentage">배터리 잔량이 적을 때 백분율 표시</string>
     <string name="low_battery_percentage_description">배터리 잔량이 %1$s 이하일 때 백분율을 표시합니다.</string>
     <string name="charging_icon_enabled">충전 중 아이콘 표시</string>
+    <string name="segmented_battery">배터리 표시선 나눠서 표시</string>
+    <string name="segmented_battery_help">배터리 표시선 모양 비교</string>
+    <string name="segmented_battery_explanation">켜면 숫자나 번개 아이콘 양쪽에서 배터리 표시선이 끊어집니다. 끄면 숫자나 번개 아이콘의 윤곽을 따라 좁은 여백이 생깁니다.</string>
+    <string name="segmented_battery_on">켜짐</string>
+    <string name="segmented_battery_off">꺼짐</string>
     <string name="power_save_colour_enabled">절전 모드를 켜면 색상 변경</string>
     <string name="dnd_avoidance">방해 금지 시 이동</string>
     <string name="dnd_avoidance_hint">오른쪽에 표시할 때만 적용됩니다.</string>

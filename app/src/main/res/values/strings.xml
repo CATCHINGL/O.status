@@ -98,6 +98,11 @@
     <string name="low_battery_percentage">Show percentage on low battery</string>
     <string name="low_battery_percentage_description">Displays the percentage at %1$s or below.</string>
     <string name="charging_icon_enabled">Show icon while charging</string>
+    <string name="segmented_battery">Split battery arc</string>
+    <string name="segmented_battery_help">Compare battery arc styles</string>
+    <string name="segmented_battery_explanation">When on, the arc stops on either side of the number or lightning bolt. When off, the arc follows its outline, leaving a narrow gap.</string>
+    <string name="segmented_battery_on">On</string>
+    <string name="segmented_battery_off">Off</string>
     <string name="power_save_colour_enabled">Change colour in power saving mode</string>
     <string name="dnd_avoidance">Do Not Disturb avoidance</string>
     <string name="dnd_avoidance_hint">Applies to the right-side indicator.</string>

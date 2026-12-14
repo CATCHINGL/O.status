@@ -90,6 +90,7 @@ internal class IndicatorInputs(
             batteryPercent = batteryPercent,
             batteryColor = batteryColor,
             batteryTop = batteryTop,
+            segmentedBattery = batteryTop != BatteryTop.None && style.segmentedBattery,
             center = center,
             bottom = bottom,
             outline = outline
@@ -103,6 +104,7 @@ internal data class IndicatorAppearance(
     val batteryPercent: Int,
     val batteryColor: Int,
     val batteryTop: BatteryTop,
+    val segmentedBattery: Boolean,
     val center: CenterIcon,
     val bottom: BottomIcon,
     val outline: IndicatorOutline?

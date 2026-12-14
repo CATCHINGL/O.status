@@ -16,6 +16,7 @@ class AppearanceActivity : SettingsPageActivity() {
     private lateinit var lowBatterySwitch: OStatusSwitch
     private lateinit var lowBatteryDescription: TextView
     private lateinit var chargingIconSwitch: OStatusSwitch
+    private lateinit var segmentedBatterySwitch: OStatusSwitch
     private lateinit var powerSaveSwitch: OStatusSwitch
     private lateinit var customSwitch: OStatusSwitch
     private lateinit var outlineSwitch: OStatusSwitch
@@ -118,6 +119,19 @@ class AppearanceActivity : SettingsPageActivity() {
                 updateSamples()
                 true
             }
+        val help = helpButton(R.string.segmented_battery_help) {
+            if (supportFragmentManager.findFragmentByTag("segmented_battery_help") == null) {
+                SegmentedBatteryInfoDialog().showNow(supportFragmentManager, "segmented_battery_help")
+            }
+        }
+        val segmented = SettingsRow(this, getString(R.string.segmented_battery), primary, titleAction = help)
+        segmentedBatterySwitch = segmented.addToggle(settings.segmentedBattery) { enabled ->
+            prefs.edit().putBoolean(AppearanceSettings.SEGMENTED_BATTERY, enabled).apply()
+            settings = settings.copy(segmentedBattery = enabled)
+            updateSamples()
+            true
+        }
+        behavior.addView(segmented)
         powerSaveSwitch = row(behavior, R.string.power_save_colour_enabled)
             .addToggle(settings.powerSaveColourEnabled) { enabled ->
                 prefs.edit().putBoolean(AppearanceSettings.POWER_SAVE_COLOUR_ENABLED, enabled).apply()
@@ -247,6 +261,7 @@ class AppearanceActivity : SettingsPageActivity() {
             batterySwitch.isOn = prefs.getBoolean("battery_percentage", false)
             lowBatterySwitch.isOn = settings.lowBatteryPercentageEnabled
             chargingIconSwitch.isOn = settings.chargingIconEnabled
+            segmentedBatterySwitch.isOn = settings.segmentedBattery
             powerSaveSwitch.isOn = settings.powerSaveColourEnabled
             customSwitch.isOn = isCustom
             outlineSwitch.isOn = settings.outlineEnabled

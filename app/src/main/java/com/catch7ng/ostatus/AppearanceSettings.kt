@@ -39,6 +39,7 @@ internal data class AppearanceSettings(
     val lowBatteryPercentageEnabled: Boolean,
     val lowBatteryThreshold: Int,
     val chargingIconEnabled: Boolean,
+    val segmentedBattery: Boolean,
     val powerSaveColourEnabled: Boolean
 ) {
     fun primary(night: Boolean) = when (base) {
@@ -62,6 +63,7 @@ internal data class AppearanceSettings(
         const val DEFAULT_LOW_BATTERY_THRESHOLD = 20
         val lowBatteryRange = 1..99
         const val CHARGING_ICON_ENABLED = "indicator_charging_icon_enabled"
+        const val SEGMENTED_BATTERY = "indicator_segmented_battery"
         const val POWER_SAVE_COLOUR_ENABLED = "indicator_power_save_colour_enabled"
         private const val GREY = 0xFF808080.toInt()
         private const val LIGHT_GREY = 0xFFBDBDBD.toInt()
@@ -108,6 +110,7 @@ internal data class AppearanceSettings(
                 lowBatteryThreshold = prefs.getInt(LOW_BATTERY_THRESHOLD, DEFAULT_LOW_BATTERY_THRESHOLD)
                     .coerceIn(lowBatteryRange),
                 chargingIconEnabled = prefs.getBoolean(CHARGING_ICON_ENABLED, true),
+                segmentedBattery = prefs.getBoolean(SEGMENTED_BATTERY, true),
                 powerSaveColourEnabled = prefs.getBoolean(POWER_SAVE_COLOUR_ENABLED, true)
             )
         }

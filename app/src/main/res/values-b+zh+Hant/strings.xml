@@ -87,6 +87,11 @@
     <string name="low_battery_percentage">低電量時顯示百分比</string>
     <string name="low_battery_percentage_description">電量為 %1$s 或以下時顯示百分比。</string>
     <string name="charging_icon_enabled">充電時顯示圖示</string>
+    <string name="segmented_battery">分段顯示電量</string>
+    <string name="segmented_battery_help">比較電量弧線的兩種顯示效果</string>
+    <string name="segmented_battery_explanation">開啟時，電量弧線會在數字或閃電兩側斷開。關閉時，弧線會沿著數字或閃電的輪廓留下一圈細小的空隙。</string>
+    <string name="segmented_battery_on">開啟</string>
+    <string name="segmented_battery_off">關閉</string>
     <string name="power_save_colour_enabled">開啟省電模式時變色</string>
     <string name="dnd_avoidance">勿擾避讓</string>
     <string name="dnd_avoidance_hint">僅在指示器位於右側時生效。</string>
