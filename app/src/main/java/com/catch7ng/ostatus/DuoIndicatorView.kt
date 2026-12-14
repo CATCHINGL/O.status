@@ -101,6 +101,6 @@ internal class DuoIndicatorView(
 
     override fun onDraw(c: Canvas) {
         super.onDraw(c)
-        painter.draw(c, width, height, state.appearance)
+        painter.draw(c, width, height, state.appearance, resources.displayMetrics.density)
     }
 }

@@ -18,17 +18,19 @@ internal enum class PreviewGround(val label: Int) {
 }
 
 internal enum class PreviewScene(val label: Int) {
-    WIFI(R.string.wifi), MOBILE(R.string.mobile), AIRPLANE(R.string.flight_mode);
+    WIFI(R.string.wifi), MOBILE(R.string.mobile), DUAL_SIM(R.string.dual_sim), AIRPLANE(R.string.flight_mode);
 
     fun sample(style: AppearanceSettings, percentage: Boolean, night: Boolean): IndicatorAppearance =
         IndicatorInputs(style, percentage, night).apply {
             batteryPercent = 68
-            cellularLevel = 2
+            val dual = this@PreviewScene == DUAL_SIM
+            cellularLevel = if (dual) 3 else 2
+            secondaryCellularLevel = if (dual) 2 else null
             wifiConnected = this@PreviewScene == WIFI
             wifiLevel = 1
             airplaneMode = this@PreviewScene == AIRPLANE
-            mobileDataConnected = this@PreviewScene == MOBILE
-            cellularNetworkLabel = "5G"
+            mobileDataConnected = this@PreviewScene == MOBILE || dual
+            cellularNetworkLabel = if (dual) "4G" else "5G"
         }.appearance()
 }
 
@@ -37,7 +39,8 @@ internal class IndicatorSample(
     checkSize: Int,
     private val radius: Float,
     private val stroke: Float,
-    borderColour: Int
+    borderColour: Int,
+    private val density: Float
 ) : Drawable() {
     private val painter = IndicatorPainter()
     private val groundPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -79,7 +82,7 @@ internal class IndicatorSample(
         canvas.drawRoundRect(half, half, w - half, h - half, radius - half, radius - half, border)
         val size = min(indicatorSize, min(b.width(), b.height()))
         canvas.translate((w - size) / 2f, (h - size) / 2f)
-        appearance?.let { painter.draw(canvas, size, size, it) }
+        appearance?.let { painter.draw(canvas, size, size, it, density) }
         canvas.restoreToCount(saved)
     }
 
@@ -90,5 +93,8 @@ internal class IndicatorSample(
 
 internal fun Context.sampleDrawable(ground: PreviewGround, borderColour: Int): IndicatorSample {
     val density = resources.displayMetrics.density
-    return IndicatorSample(ground, (6 * density).roundToInt().coerceAtLeast(1), 12 * density, density, borderColour)
+    return IndicatorSample(
+        ground, (6 * density).roundToInt().coerceAtLeast(1),
+        12 * density, density, borderColour, density
+    )
 }
