@@ -1,8 +1,6 @@
 package com.catch7ng.ostatus
 
-import android.Manifest
 import android.content.Context
-import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.*
 import android.net.ConnectivityManager
@@ -12,10 +10,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
 import android.provider.Settings
-import android.telephony.SubscriptionManager
-import android.telephony.TelephonyManager
 import android.view.View
-import androidx.core.content.ContextCompat
 
 internal class DuoIndicatorView(
     ctx: Context,
@@ -26,8 +21,11 @@ internal class DuoIndicatorView(
     private val state = IndicatorState(
         IndicatorInputs(style, batteryPercentageEnabled, resources.configuration.isNightMode())
     ) { invalidate() }
-    private var trackedSubId = SubscriptionManager.INVALID_SUBSCRIPTION_ID
-    private var networkDisplayTracker: NetworkDisplayTracker? = null
+    private val cellular = CellularMonitor(context, ::onCellularChanged)
+
+    private fun onCellularChanged() {
+        state.update { cellular.update(this) }
+    }
 
     fun setBattery(percent: Int, isCharging: Boolean) = state.update {
         batteryPercent = percent
@@ -66,7 +64,7 @@ internal class DuoIndicatorView(
         override fun run() {
             state.update {
                 refreshWifi()
-                refreshCellular()
+                cellular.update(this)
                 refreshSystemStates()
             }
             handler.postDelayed(this, 1200)
@@ -76,9 +74,7 @@ internal class DuoIndicatorView(
     fun start() { handler.post(poll) }
     fun stop() {
         handler.removeCallbacks(poll)
-        networkDisplayTracker?.stop()
-        networkDisplayTracker = null
-        trackedSubId = SubscriptionManager.INVALID_SUBSCRIPTION_ID
+        cellular.stop()
     }
 
     private fun IndicatorInputs.refreshSystemStates() {
@@ -101,38 +97,6 @@ internal class DuoIndicatorView(
             @Suppress("DEPRECATION") val rssi = wm.connectionInfo.rssi
             wifiLevel = WifiManager.calculateSignalLevel(rssi, 4).coerceIn(0, 3)
         } else wifiLevel = 0
-    }
-
-    private fun IndicatorInputs.refreshCellular() {
-        if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_PHONE_STATE) != PackageManager.PERMISSION_GRANTED) {
-            cellularLevel = 0
-            cellularNetworkLabel = ""
-            return
-        }
-        try {
-            val base = context.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager
-            val defaultDataSubId = SubscriptionManager.getDefaultDataSubscriptionId()
-            val tm = if (SubscriptionManager.isValidSubscriptionId(defaultDataSubId)) base.createForSubscriptionId(defaultDataSubId) else base
-            if (trackedSubId != defaultDataSubId) {
-                networkDisplayTracker?.stop()
-                trackedSubId = defaultDataSubId
-                networkDisplayTracker = NetworkDisplayTracker(tm, context.mainExecutor) {
-                    handler.post { state.update { refreshCellular() } }
-                }.also { it.start() }
-            }
-
-            // Keep aggregate Default Data SIM signal level.
-            @Suppress("DEPRECATION") val signal = tm.signalStrength
-            cellularLevel = signal?.level?.coerceIn(0, 4) ?: 0
-
-            @Suppress("DEPRECATION") val fallbackType = tm.dataNetworkType
-            cellularNetworkLabel = NetworkDisplayTracker.label(networkDisplayTracker?.displayInfo, fallbackType).let {
-                if (it == "4G" || it == "5G") it else ""
-            }
-        } catch (_: Exception) {
-            cellularLevel = 0
-            cellularNetworkLabel = ""
-        }
     }
 
     override fun onDraw(c: Canvas) {

@@ -31,6 +31,8 @@ internal class IndicatorInputs(
     var wifiConnected = false
     var wifiLevel = 0
     var cellularLevel = 0
+    // Null means a single line. Zero means the second line is present but has no signal.
+    var secondaryCellularLevel: Int? = null
     var cellularNetworkLabel = ""
     var mobileDataConnected = false
     var airplaneMode = false
