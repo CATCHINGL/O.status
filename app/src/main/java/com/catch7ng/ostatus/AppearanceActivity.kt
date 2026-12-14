@@ -5,6 +5,7 @@ import android.util.TypedValue
 import android.view.MotionEvent
 import android.view.View
 import android.widget.*
+import java.text.NumberFormat
 
 class AppearanceActivity : SettingsPageActivity() {
     override val pageTitle = R.string.indicator_appearance
@@ -12,8 +13,15 @@ class AppearanceActivity : SettingsPageActivity() {
     private lateinit var settings: AppearanceSettings
     private lateinit var autoSwitch: OStatusSwitch
     private lateinit var batterySwitch: OStatusSwitch
+    private lateinit var lowBatterySwitch: OStatusSwitch
+    private lateinit var lowBatteryDescription: TextView
+    private lateinit var powerSaveSwitch: OStatusSwitch
+    private lateinit var customSwitch: OStatusSwitch
+    private lateinit var outlineSwitch: OStatusSwitch
     private var positionControls: PositionControls? = null
-    private lateinit var custom: LinearLayout
+    private lateinit var customColours: ExpandableSetting
+    private lateinit var presetChoices: ExpandableSetting
+    private lateinit var outlineControls: ExpandableSetting
     private val choices = mutableMapOf<BaseStyle, RadioButton>()
     private val colourValues = mutableMapOf<ColourPart, TextView>()
     private lateinit var previewStrip: LinearLayout
@@ -51,15 +59,15 @@ class AppearanceActivity : SettingsPageActivity() {
         choices.clear()
         colourValues.clear()
         samples.clear()
-        section(content, R.string.appearance_preview)
+        addSectionTitle(content, R.string.appearance_preview)
         addPreviews(content)
 
-        section(content, R.string.display_layout)
-        val controls = PositionControls(this, ::updateSamples)
+        addSectionTitle(content, R.string.section_layout)
+        val controls = PositionControls(this, ::updateSamples) { refresh() }
         positionControls = controls
         controls.addLayout(content)
 
-        section(content, R.string.base_style)
+        addSectionTitle(content, R.string.base_style)
         val mode = card(content)
         batterySwitch = toggle(mode, R.string.battery_percentage) { enabled ->
             prefs.edit().putBoolean("battery_percentage", enabled).apply()
@@ -78,10 +86,58 @@ class AppearanceActivity : SettingsPageActivity() {
             true
         }
         mode.addView(automatic)
+
+        addFallbackTheme(content)
+        addExtraAppearance(content, controls)
+
+        addBehavior(content, controls)
+
+        refresh()
+    }
+
+    private fun addBehavior(content: LinearLayout, controls: PositionControls) {
+        addSectionTitle(content, R.string.section_behavior)
+        val behavior = card(content)
+        behavior.addView(controls.lowBatteryThresholdRow())
+        lowBatteryDescription = text(13, secondary).apply {
+            setPaddingRelative(0, dp(3), dp(6), 0)
+        }
+        val percentageRow = SettingsRow(this, getString(R.string.low_battery_percentage), primary, lowBatteryDescription)
+        lowBatterySwitch = percentageRow.addToggle(settings.lowBatteryPercentageEnabled) { enabled ->
+            prefs.edit().putBoolean(AppearanceSettings.LOW_BATTERY_PERCENTAGE, enabled).apply()
+            settings = settings.copy(lowBatteryPercentageEnabled = enabled)
+            updateSamples()
+            true
+        }
+        behavior.addView(percentageRow)
+        powerSaveSwitch = row(behavior, R.string.power_save_colour_enabled)
+            .addToggle(settings.powerSaveColourEnabled) { enabled ->
+                prefs.edit().putBoolean(AppearanceSettings.POWER_SAVE_COLOUR_ENABLED, enabled).apply()
+                settings = settings.copy(powerSaveColourEnabled = enabled)
+                updateSamples()
+                true
+            }
+        controls.addDndAvoidance(behavior)
+        controls.addPositionReset(content)
+    }
+
+    private fun addFallbackTheme(content: LinearLayout) {
+        addSectionTitle(content, R.string.section_fallback_theme)
+        val card = card(content)
+        val isCustom = settings.base == BaseStyle.CUSTOM
+        customSwitch = row(card, R.string.colour_custom).addToggle(isCustom) { enabled ->
+            val base = if (enabled) BaseStyle.CUSTOM else settings.preset
+            prefs.edit()
+                .putString(AppearanceSettings.PRESET, settings.preset.name)
+                .putString(AppearanceSettings.BASE, base.name)
+                .apply()
+            refresh(syncSwitches = false)
+            true
+        }
+
         val styles = choiceGroup()
-        mode.addView(styles)
         for (style in BaseStyle.entries) {
-            if (style == BaseStyle.SYSTEM && settings.base != style) continue
+            if (style == BaseStyle.CUSTOM || (style == BaseStyle.SYSTEM && settings.preset != style)) continue
             val button = choiceRow(getString(style.label)).apply {
                 setOnClickListener {
                     prefs.edit().putString(AppearanceSettings.BASE, style.name).apply()
@@ -91,21 +147,41 @@ class AppearanceActivity : SettingsPageActivity() {
             choices[style] = button
             styles.addView(button, RadioGroup.LayoutParams(-1, -2))
         }
-        custom = card(content)
+        presetChoices = ExpandableSetting(styles, !isCustom)
+        card.addView(presetChoices)
+
+        val colours = SettingsCard(this, cardColor, separator)
         for (part in ColourPart.entries) {
-            val line = row(custom, part.label)
-            val value = text(13, secondary)
-            colourValues[part] = value
-            line.addView(value)
-            clickable(line) {
-                IndicatorColourEditor.create(part, effectiveColour(part)).show(supportFragmentManager, "edit_colour")
-            }
+            if (part != ColourPart.OUTLINE) addColourRow(colours, part)
         }
+        customColours = ExpandableSetting(colours, isCustom)
+        card.addView(customColours)
+    }
 
-        section(content, R.string.section_behavior)
-        controls.addBehavior(content)
+    private fun addExtraAppearance(content: LinearLayout, controls: PositionControls) {
+        addSectionTitle(content, R.string.section_extra_appearance)
+        val card = card(content)
+        outlineSwitch = row(card, R.string.indicator_outline).addToggle(settings.outlineEnabled) { enabled ->
+            if (!enabled) controls.finishOutlineWidthEdit()
+            prefs.edit().putBoolean(AppearanceSettings.OUTLINE_ENABLED, enabled).apply()
+            refresh(syncSwitches = false)
+            true
+        }
+        val options = SettingsCard(this, cardColor, separator)
+        addColourRow(options, ColourPart.OUTLINE)
+        options.addView(controls.outlineWidthRow())
+        outlineControls = ExpandableSetting(options, settings.outlineEnabled)
+        card.addView(outlineControls)
+    }
 
-        refresh()
+    private fun addColourRow(parent: LinearLayout, part: ColourPart) {
+        val line = row(parent, part.label)
+        val value = text(13, secondary)
+        colourValues[part] = value
+        line.addView(value)
+        clickable(line) {
+            IndicatorColourEditor.create(part, effectiveColour(part)).show(supportFragmentManager, "edit_colour")
+        }
     }
 
     private fun addPreviews(content: LinearLayout) {
@@ -146,21 +222,37 @@ class AppearanceActivity : SettingsPageActivity() {
         refresh()
     }
 
-    private fun effectiveColour(part: ColourPart): Int = settings.overrides[part]
-        ?: if (part == ColourPart.TRACK) scene.sample(settings, true, dark).track else settings.primary(dark)
+    private fun effectiveColour(part: ColourPart): Int = settings.overrides[part] ?: part.defaultColour ?: when (part) {
+        ColourPart.OUTLINE -> settings.outlineColour(settings.primary(dark))
+        ColourPart.TRACK -> scene.sample(settings, true, dark).track
+        else -> settings.primary(dark)
+    }
 
-    private fun refresh() {
+    private fun refresh(syncSwitches: Boolean = true) {
         settings = AppearanceSettings.load(this)
-        autoSwitch.isOn = settings.automatic
-        batterySwitch.isOn = prefs.getBoolean("battery_percentage", false)
-        for ((style, button) in choices) {
-            button.visibility = if (style == BaseStyle.SYSTEM && style != settings.base) View.GONE else View.VISIBLE
-            button.isChecked = style == settings.base
+        val isCustom = settings.base == BaseStyle.CUSTOM
+        val threshold = NumberFormat.getPercentInstance(resources.configuration.locales[0])
+            .format(settings.lowBatteryThreshold / 100.0)
+        lowBatteryDescription.text = getString(R.string.low_battery_percentage_description, threshold)
+        if (syncSwitches) {
+            autoSwitch.isOn = settings.automatic
+            batterySwitch.isOn = prefs.getBoolean("battery_percentage", false)
+            lowBatterySwitch.isOn = settings.lowBatteryPercentageEnabled
+            powerSaveSwitch.isOn = settings.powerSaveColourEnabled
+            customSwitch.isOn = isCustom
+            outlineSwitch.isOn = settings.outlineEnabled
         }
-        custom.visibility = if (settings.base == BaseStyle.CUSTOM) View.VISIBLE else View.GONE
-        if (settings.base == BaseStyle.CUSTOM) for ((part, label) in colourValues) {
+        for ((style, button) in choices) {
+            button.visibility = if (style == BaseStyle.SYSTEM && style != settings.preset) View.GONE else View.VISIBLE
+            button.isChecked = style == settings.preset
+        }
+        presetChoices.setExpanded(!isCustom)
+        customColours.setExpanded(isCustom)
+        outlineControls.setExpanded(settings.outlineEnabled)
+        for ((part, label) in colourValues) {
+            if (part != ColourPart.OUTLINE && !isCustom) continue
             val colour = effectiveColour(part)
-            label.text = if (part == ColourPart.PRIMARY || settings.overrides.containsKey(part))
+            label.text = if (part.resetToDefault || settings.overrides.containsKey(part))
                 colourCode(colour) else getString(R.string.inherit_colour)
             val chip = rounded(colour, 9).apply { setStroke(dp(1), secondary); setBounds(0, 0, dp(18), dp(18)) }
             label.setCompoundDrawablesRelative(chip, null, null, null)
@@ -185,14 +277,9 @@ class AppearanceActivity : SettingsPageActivity() {
     }
 
     private fun text(size: Int, colour: Int) = TextView(this).apply { textSize = size.toFloat(); setTextColor(colour) }
-    private fun section(parent: LinearLayout, title: Int) {
-        parent.addView(text(13, secondary).apply {
-            setText(title); isAccessibilityHeading = true; setPadding(dp(12), dp(12), dp(12), dp(6))
-        })
-    }
     private fun rounded(colour: Int, radius: Int) = android.graphics.drawable.GradientDrawable().apply { setColor(colour); cornerRadius = dp(radius).toFloat() }
     private fun card(parent: LinearLayout) = SettingsCard(this, cardColor, separator).also {
-        parent.addView(it, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
+        parent.addView(it)
     }
     private fun row(parent: LinearLayout, title: Int) = SettingsRow(this, getString(title), primary).also { parent.addView(it) }
     private fun clickable(view: View, action: () -> Unit) {

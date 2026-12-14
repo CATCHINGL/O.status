@@ -28,7 +28,8 @@ import java.text.NumberFormat
 
 internal class PositionControls(
     private val host: SettingsPageActivity,
-    private val onPositionChanged: () -> Unit
+    private val onPositionChanged: () -> Unit,
+    private val onAppearanceChanged: () -> Unit
 ) {
     private val resources get() = host.resources
     private val primary get() = host.primary
@@ -39,13 +40,24 @@ internal class PositionControls(
     private fun getString(id: Int, vararg args: Any) = host.getString(id, *args)
 
     private enum class PositionValue(
-        val label: Int, val key: String, val default: Int, val range: IntRange, val step: Int = 1
+        val label: Int, val key: String, val default: Float, val range: ClosedFloatingPointRange<Float>,
+        val step: Float,
+        val affectsPosition: Boolean = true
     ) {
         SIZE(R.string.size, "duo_scale_v3_pct", 100, 50..250, 5),
         HORIZONTAL(R.string.horizontal, "duo_h_offset", 0, -10_000..10_000),
         VERTICAL(R.string.vertical, "duo_v_offset_v2", 0, -10_000..10_000),
         DND(R.string.dnd_avoidance_distance, DndAvoidance.DISTANCE,
-            DndAvoidance.DEFAULT_DISTANCE, 0..DndAvoidance.MAX_DISTANCE)
+            DndAvoidance.DEFAULT_DISTANCE, 0..DndAvoidance.MAX_DISTANCE),
+        OUTLINE(R.string.outline_width, OutlineWidth.KEY,
+            OutlineWidth.DEFAULT, OutlineWidth.range, OutlineWidth.STEP, affectsPosition = false),
+        LOW_BATTERY(R.string.low_battery_threshold, AppearanceSettings.LOW_BATTERY_THRESHOLD,
+            AppearanceSettings.DEFAULT_LOW_BATTERY_THRESHOLD, AppearanceSettings.lowBatteryRange,
+            affectsPosition = false);
+
+        constructor(
+            label: Int, key: String, default: Int, range: IntRange, step: Int = 1, affectsPosition: Boolean = true
+        ) : this(label, key, default.toFloat(), range.first.toFloat()..range.last.toFloat(), step.toFloat(), affectsPosition)
     }
 
     private val prefs by lazy { host.getSharedPreferences("settings", Context.MODE_PRIVATE) }
@@ -53,6 +65,7 @@ internal class PositionControls(
     private val numberFields = mutableMapOf<PositionValue, EditText>()
     private var editingField: EditText? = null
     private lateinit var dndSwitch: OStatusSwitch
+    private lateinit var dndDistance: ExpandableSetting
     private lateinit var positionSegments: SettingsPageActivity.Segments<String>
 
     fun finishEditOnOutsideTouch(event: MotionEvent) {
@@ -68,12 +81,6 @@ internal class PositionControls(
     }
 
     fun addLayout(content: LinearLayout) {
-        content.addView(TextView(host).apply {
-            setText(R.string.section_position)
-            textSize = 13f
-            setTextColor(secondary)
-            setPadding(dp(16), dp(2), 0, dp(7))
-        })
         positionSegments = host.Segments(listOf("left", "right"), selectedSide(),
             { getString(if (it == "left") R.string.left else R.string.right) }) { side ->
             prefs.edit().putString("duo_side", side).apply()
@@ -84,15 +91,19 @@ internal class PositionControls(
         content.addView(SettingsCard(host, cardColor).apply {
             addView(controlRow(PositionValue.SIZE))
         })
-        content.addView(offsetHeading())
+        val help = host.helpButton(R.string.position_offset_help) {
+            if (host.supportFragmentManager.findFragmentByTag("offset_help") == null) {
+                PositionShiftInfoDialog().showNow(host.supportFragmentManager, "offset_help")
+            }
+        }
+        host.addSectionTitle(content, R.string.position_offset, help)
         content.addView(SettingsCard(host, cardColor, separator).apply {
             addView(controlRow(PositionValue.HORIZONTAL))
             addView(controlRow(PositionValue.VERTICAL))
         })
     }
 
-    fun addBehavior(content: LinearLayout) {
-        addDndAvoidance(content)
+    fun addPositionReset(content: LinearLayout) {
         content.addView(Button(host).apply {
             setText(R.string.reset_to_default)
             textSize = 16f
@@ -104,9 +115,15 @@ internal class PositionControls(
         }, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(20) })
     }
 
-    private fun addDndAvoidance(content: LinearLayout) {
-        val card = SettingsCard(host, cardColor, separator)
-        content.addView(card, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
+    fun outlineWidthRow(): View = controlRow(PositionValue.OUTLINE)
+
+    fun lowBatteryThresholdRow(): View = controlRow(PositionValue.LOW_BATTERY)
+
+    fun finishOutlineWidthEdit() {
+        if (editingField === numberFields[PositionValue.OUTLINE]) finishNumberEdit()
+    }
+
+    fun addDndAvoidance(card: SettingsCard) {
         val description = TextView(host).apply {
             setText(R.string.dnd_avoidance_hint)
             textSize = 13f
@@ -114,40 +131,34 @@ internal class PositionControls(
             setPaddingRelative(0, dp(3), dp(6), 0)
         }
         val title = SettingsRow(host, getString(R.string.dnd_avoidance), primary, description)
-        dndSwitch = title.addToggle(DndAvoidance.isEnabled(prefs)) { enabled ->
+        val initiallyEnabled = DndAvoidance.isEnabled(prefs)
+        dndDistance = ExpandableSetting(controlRow(PositionValue.DND), initiallyEnabled)
+        dndSwitch = title.addToggle(initiallyEnabled) { enabled ->
+            if (!enabled && editingField === numberFields[PositionValue.DND]) {
+                finishNumberEdit()
+            }
             prefs.edit().putBoolean(DndAvoidance.ENABLED, enabled).apply()
+            dndDistance.setExpanded(enabled)
             applyNow()
             true
         }
         card.addView(title)
-        card.addView(controlRow(PositionValue.DND))
+        card.addView(dndDistance)
     }
 
     private fun resetPosition() {
         finishNumberEdit()
         val edit = prefs.edit().putString("duo_side", "right").remove(DndAvoidance.ENABLED)
-        for (control in PositionValue.entries) edit.remove(control.key)
+        for (control in PositionValue.entries) {
+            if (control.affectsPosition) edit.remove(control.key)
+        }
         edit.apply()
         for ((control, field) in numberFields) showNumber(field, control)
-        dndSwitch.isOn = DndAvoidance.isEnabled(prefs)
+        val dndEnabled = DndAvoidance.isEnabled(prefs)
+        dndSwitch.isOn = dndEnabled
+        dndDistance.setExpanded(dndEnabled)
         positionSegments.selection = selectedSide()
         applyNow()
-    }
-
-    private fun offsetHeading() = LinearLayout(host).apply {
-        gravity = Gravity.CENTER_VERTICAL
-        setPaddingRelative(dp(12), 0, dp(12), 0)
-        addView(TextView(context).apply {
-            setText(R.string.position_offset)
-            textSize = 13f
-            setTextColor(secondary)
-            isAccessibilityHeading = true
-        }, LinearLayout.LayoutParams(-2, -2))
-        addView(host.helpButton(R.string.position_offset_help) {
-            if (host.supportFragmentManager.findFragmentByTag("offset_help") == null) {
-                PositionShiftInfoDialog().showNow(host.supportFragmentManager, "offset_help")
-            }
-        }, LinearLayout.LayoutParams(dp(48), dp(48)))
     }
 
     private fun selectedSide() = if (prefs.getString("duo_side", "right") == "left") "left" else "right"
@@ -207,8 +218,12 @@ internal class PositionControls(
         gravity = Gravity.CENTER
         setPadding(dp(4), 0, dp(4), 0)
         setTextColor(primary)
-        setRawInputType(InputType.TYPE_CLASS_NUMBER or
-            if (control.range.first < 0) InputType.TYPE_NUMBER_FLAG_SIGNED else 0)
+        val numberFlags = when {
+            control == PositionValue.OUTLINE -> InputType.TYPE_NUMBER_FLAG_DECIMAL
+            control.range.start < 0f -> InputType.TYPE_NUMBER_FLAG_SIGNED
+            else -> 0
+        }
+        setRawInputType(InputType.TYPE_CLASS_NUMBER or numberFlags)
         imeOptions = EditorInfo.IME_ACTION_DONE or EditorInfo.IME_FLAG_NO_EXTRACT_UI
         filters = arrayOf(InputFilter.LengthFilter(12))
         background = null
@@ -216,12 +231,12 @@ internal class PositionControls(
         setOnFocusChangeListener { _, editing ->
             if (editing) {
                 editingField = this
-                setText(readNumber(control).toString())
+                if (control == PositionValue.OUTLINE) showNumber(this, control)
+                else setText(readNumber(control).toInt().toString())
                 selectAll()
             } else {
                 if (editingField === this) editingField = null
-                val value = text.toString().trim().replace('−', '-').toLongOrNull()
-                if (value != null) saveNumber(control, value.coerceIn(control.range.first.toLong(), control.range.last.toLong()).toInt())
+                parseNumber(control, text.toString())?.let { saveNumber(control, it) }
                 showNumber(this, control)
             }
         }
@@ -240,23 +255,36 @@ internal class PositionControls(
         host.getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(field.windowToken, 0)
     }
 
-    private fun readNumber(control: PositionValue) =
-        prefs.getInt(control.key, control.default).coerceIn(control.range)
+    private fun parseNumber(control: PositionValue, text: String): Float? {
+        if (control == PositionValue.OUTLINE) {
+            return OutlineWidth.parse(text, resources.configuration.locales[0])
+        }
+        return text.trim().replace('−', '-').toLongOrNull()?.toFloat()?.coerceIn(control.range)
+    }
+
+    private fun storedNumber(control: PositionValue): Float =
+        if (control == PositionValue.OUTLINE) OutlineWidth.read(prefs)
+        else prefs.getInt(control.key, control.default.toInt()).toFloat()
+
+    private fun readNumber(control: PositionValue) = storedNumber(control).coerceIn(control.range)
 
     private fun showNumber(field: EditText, control: PositionValue) {
         val value = readNumber(control)
         val locale = resources.configuration.locales[0]
         field.setText(when (control) {
-            PositionValue.SIZE -> NumberFormat.getPercentInstance(locale).format(value / 100.0)
-            PositionValue.DND -> String.format(locale, "%d", value)
-            else -> String.format(locale, if (value > 0) "%+d" else "%d", value)
+            PositionValue.SIZE, PositionValue.LOW_BATTERY ->
+                NumberFormat.getPercentInstance(locale).format(value / 100.0)
+            PositionValue.OUTLINE -> OutlineWidth.format(value, locale)
+            PositionValue.DND -> String.format(locale, "%d", value.toInt())
+            else -> String.format(locale, if (value > 0) "%+d" else "%d", value.toInt())
         })
     }
 
-    private fun saveNumber(control: PositionValue, value: Int) {
-        if (prefs.getInt(control.key, control.default) == value) return
-        prefs.edit().putInt(control.key, value).apply()
-        applyNow()
+    private fun saveNumber(control: PositionValue, value: Float) {
+        if (storedNumber(control) == value) return
+        if (control == PositionValue.OUTLINE) prefs.edit().putFloat(control.key, value).apply()
+        else prefs.edit().putInt(control.key, value.toInt()).apply()
+        if (control.affectsPosition) applyNow() else onAppearanceChanged()
     }
 
     private fun stepButton(control: PositionValue, direction: Int): View {
@@ -265,7 +293,7 @@ internal class PositionControls(
         fun step() {
             finishNumberEdit()
             val value = (readNumber(control) + direction * control.step).coerceIn(control.range)
-            saveNumber(control, value)
+            saveNumber(control, if (control == PositionValue.OUTLINE) OutlineWidth.roundStep(value) else value)
             showNumber(numberFields.getValue(control), control)
         }
         val repeater = object : Runnable {

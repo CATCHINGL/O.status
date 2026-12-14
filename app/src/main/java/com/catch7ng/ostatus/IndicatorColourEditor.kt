@@ -81,7 +81,8 @@ class IndicatorColourEditor : AppCompatDialogFragment() {
         return builder.setTitle(part.label).setView(holder)
             .setPositiveButton(android.R.string.ok, null)
             .setNegativeButton(android.R.string.cancel, null)
-            .setNeutralButton(if (part == ColourPart.PRIMARY) R.string.reset_to_default else R.string.inherit_colour) { _, _ ->
+            .setNeutralButton(if (part.resetToDefault)
+                R.string.reset_to_default else R.string.inherit_colour) { _, _ ->
                 (requireActivity() as AppearanceActivity).saveColour(part, null)
             }.create()
     }

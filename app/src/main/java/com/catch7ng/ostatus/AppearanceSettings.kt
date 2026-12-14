@@ -3,16 +3,27 @@ package com.catch7ng.ostatus
 import android.content.Context
 import android.content.SharedPreferences
 import android.graphics.Color
+import androidx.core.graphics.ColorUtils
 
 internal enum class BaseStyle(val label: Int) {
     BLACK(R.string.colour_black), WHITE(R.string.colour_white), GREY(R.string.colour_grey),
     CUSTOM(R.string.colour_custom), SYSTEM(R.string.system_default)
 }
 
-internal enum class ColourPart(val label: Int) {
-    PRIMARY(R.string.primary_colour), ARC(R.string.battery_arc), TRACK(R.string.battery_track),
-    NUMBER(R.string.battery_number), SIGNAL(R.string.cellular_dots), WIFI(R.string.wifi),
-    MOBILE(R.string.mobile_text), AIRPLANE(R.string.airplane_icon);
+internal enum class ColourPart(
+    val label: Int,
+    val defaultColour: Int? = null,
+    val resetToDefault: Boolean = defaultColour != null
+) {
+    PRIMARY(R.string.primary_colour, resetToDefault = true),
+    ARC(R.string.battery_arc),
+    CHARGING(R.string.charging_colour, 0xFF34C759.toInt()),
+    LOW_BATTERY(R.string.low_battery_colour, 0xFFFF3B30.toInt()),
+    POWER_SAVE(R.string.power_save_colour, 0xFFFFCC00.toInt()),
+    TRACK(R.string.battery_track), NUMBER(R.string.battery_number),
+    SIGNAL(R.string.cellular_signal), WIFI(R.string.wifi),
+    MOBILE(R.string.mobile_text), AIRPLANE(R.string.airplane_icon),
+    OUTLINE(R.string.outline_colour, resetToDefault = true);
 
     val key get() = "indicator_colour_$name"
 }
@@ -20,20 +31,38 @@ internal enum class ColourPart(val label: Int) {
 internal data class AppearanceSettings(
     val automatic: Boolean,
     val base: BaseStyle,
-    val overrides: Map<ColourPart, Int>
+    val preset: BaseStyle,
+    val overrides: Map<ColourPart, Int>,
+    val outlineEnabled: Boolean,
+    val outlineWidthDp: Float,
+    val lowBatteryPercentageEnabled: Boolean,
+    val lowBatteryThreshold: Int,
+    val powerSaveColourEnabled: Boolean
 ) {
     fun primary(night: Boolean) = when (base) {
         BaseStyle.BLACK -> Color.BLACK
         BaseStyle.WHITE -> Color.WHITE
-        BaseStyle.GREY -> GREY
+        BaseStyle.GREY -> if (night) LIGHT_GREY else DARK_GREY
         BaseStyle.CUSTOM -> overrides[ColourPart.PRIMARY] ?: GREY
         BaseStyle.SYSTEM -> if (night) Color.WHITE else Color.BLACK
     }
 
+    fun outlineColour(primary: Int) = overrides[ColourPart.OUTLINE]
+        ?: if (ColorUtils.calculateLuminance(primary) >= 0.18) Color.BLACK else Color.WHITE
+
     companion object {
         const val AUTO = "indicator_auto"
         const val BASE = "indicator_base"
-        const val GREY = 0xFF808080.toInt()
+        const val PRESET = "indicator_fallback_preset"
+        const val OUTLINE_ENABLED = "indicator_outline_enabled"
+        const val LOW_BATTERY_PERCENTAGE = "indicator_low_battery_percentage"
+        const val LOW_BATTERY_THRESHOLD = "indicator_low_battery_threshold"
+        const val DEFAULT_LOW_BATTERY_THRESHOLD = 20
+        val lowBatteryRange = 1..99
+        const val POWER_SAVE_COLOUR_ENABLED = "indicator_power_save_colour_enabled"
+        private const val GREY = 0xFF808080.toInt()
+        private const val LIGHT_GREY = 0xFFBDBDBD.toInt()
+        private const val DARK_GREY = 0xFF616161.toInt()
 
         fun load(context: Context): AppearanceSettings {
             val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
@@ -59,9 +88,24 @@ internal data class AppearanceSettings(
             }
             val storedBase = prefs.getString(BASE, null)
             val base = BaseStyle.entries.find { it.name == storedBase } ?: BaseStyle.GREY
+            val storedPreset = prefs.getString(PRESET, null)
+            val preset = if (base == BaseStyle.CUSTOM) {
+                BaseStyle.entries.find { it != BaseStyle.CUSTOM && it.name == storedPreset } ?: BaseStyle.GREY
+            } else base
             val colours = ColourPart.entries.filter { prefs.contains(it.key) }
                 .associateWith { prefs.getInt(it.key, GREY) }
-            return AppearanceSettings(prefs.getBoolean(AUTO, true), base, colours)
+            return AppearanceSettings(
+                automatic = prefs.getBoolean(AUTO, true),
+                base = base,
+                preset = preset,
+                overrides = colours,
+                outlineEnabled = prefs.getBoolean(OUTLINE_ENABLED, false),
+                outlineWidthDp = OutlineWidth.read(prefs),
+                lowBatteryPercentageEnabled = prefs.getBoolean(LOW_BATTERY_PERCENTAGE, true),
+                lowBatteryThreshold = prefs.getInt(LOW_BATTERY_THRESHOLD, DEFAULT_LOW_BATTERY_THRESHOLD)
+                    .coerceIn(lowBatteryRange),
+                powerSaveColourEnabled = prefs.getBoolean(POWER_SAVE_COLOUR_ENABLED, true)
+            )
         }
     }
 }
