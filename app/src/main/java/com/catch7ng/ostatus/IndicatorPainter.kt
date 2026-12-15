@@ -20,7 +20,6 @@ internal class IndicatorPainter {
     private val numberBaseline = numberPaint.fontMetrics.run { 60f - (ascent + descent) / 2f }
     private var cutout: BatteryCutout? = null
     private val labelBounds = Rect()
-    private val networkTypeface = Typeface.create(Typeface.DEFAULT, 600, false)
     private val wifi = WifiShape()
     private val compactWifi = WifiShape(scale = 0.94f, offsetY = -18f)
 
@@ -147,12 +146,12 @@ internal class IndicatorPainter {
             }
             is BottomIcon.Network -> {
                 paint.color = bottom.colour
-                paint.typeface = networkTypeface
+                paint.typeface = Typeface.DEFAULT_BOLD
                 paint.textAlign = Paint.Align.LEFT
                 paint.textSize = 96f
                 paint.getTextBounds(bottom.label, 0, bottom.label.length, labelBounds)
                 val labelX = 237f - labelBounds.exactCenterX()
-                val baseline = 334f - labelBounds.exactCenterY()
+                val baseline = 338f - labelBounds.exactCenterY()
                 drawPart(outlineColour, stroke) { c.drawText(bottom.label, labelX, baseline, it) }
             }
             BottomIcon.None -> Unit
