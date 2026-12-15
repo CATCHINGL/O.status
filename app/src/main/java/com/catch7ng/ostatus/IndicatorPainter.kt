@@ -20,8 +20,10 @@ internal class IndicatorPainter {
     private val numberBaseline = numberPaint.fontMetrics.run { 60f - (ascent + descent) / 2f }
     private var cutout: BatteryCutout? = null
     private val labelBounds = Rect()
-    private val wifi = WifiShape()
-    private val compactWifi = WifiShape(scale = 0.94f, offsetY = -18f)
+    private val wifi = WifiShape(offsetY = -6f)
+    private val airplaneWifi = WifiShape(scale = 0.94f, offsetY = -18f)
+    // Keep Wi-Fi centred in the available space as the dot rows move.
+    private val dualWifi = WifiShape(scale = 0.94f, offsetY = -27f + DUAL_DOT_SHIFT / 2f)
 
     private class WifiShape(scale: Float = 1f, offsetY: Float = 0f) {
         val strokeWidth = 21f * scale
@@ -123,9 +125,11 @@ internal class IndicatorPainter {
         val center = appearance.center
         val bottom = appearance.bottom
         if (center is CenterIcon.Wifi) {
-            val compact = bottom is BottomIcon.Airplane ||
-                (bottom is BottomIcon.Dots && bottom.signal.otherLevel != null)
-            val shape = if (compact) compactWifi else wifi
+            val shape = when {
+                bottom is BottomIcon.Airplane -> airplaneWifi
+                bottom is BottomIcon.Dots && bottom.signal.otherLevel != null -> dualWifi
+                else -> wifi
+            }
             paint.style = Paint.Style.STROKE
             paint.strokeWidth = shape.strokeWidth
             paint.color = if (center.litArcs >= 2) center.active else center.inactive
@@ -271,7 +275,8 @@ internal class IndicatorPainter {
                         c.drawRoundRect(cx - 11.5f, top, cx + 11.5f, mainBottom, mainRadius, mainRadius, paint)
                     }
                 } else if (other != null) {
-                    c.drawCircle(171f + 44f * i, if (secondary) 366f else 322f, 14f, paint)
+                    val y = (if (secondary) 366f else 322f) + DUAL_DOT_SHIFT
+                    c.drawCircle(171f + 44f * i, y, 14f, paint)
                 } else {
                     val x = when (i) { 0 -> 143f; 1 -> 202f; 2 -> 272f; else -> 331f }
                     c.drawCircle(x, if (i == 0 || i == 3) 342f else 372f, 18f, paint)
@@ -300,5 +305,9 @@ internal class IndicatorPainter {
             draw(outlinePaint)
         }
         draw(paint)
+    }
+
+    private companion object {
+        const val DUAL_DOT_SHIFT = 10f
     }
 }
