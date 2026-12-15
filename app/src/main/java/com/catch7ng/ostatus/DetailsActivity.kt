@@ -17,7 +17,6 @@ import android.os.Looper
 import android.os.SystemClock
 import android.telephony.SubscriptionManager
 import android.telephony.TelephonyManager
-import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -162,26 +161,8 @@ class DetailsActivity : SettingsPageActivity() {
         parent.addView(card)
     }
 
-    private fun speedRow(title: String, download: Boolean) = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        gravity = Gravity.CENTER_VERTICAL
-        setPadding(dp(16), dp(9), dp(14), dp(9))
-        minimumHeight = dp(54)
-        addView(TextView(this@DetailsActivity).apply {
-            text = title
-            textSize = 16f
-            setTextColor(primary)
-            gravity = Gravity.CENTER_VERTICAL
-        }, LinearLayout.LayoutParams(0, -1, 1f))
-        val valueView = TextView(this@DetailsActivity).apply {
-            text = getString(R.string.speed_initial)
-            textSize = 15f
-            setTextColor(secondary)
-            gravity = Gravity.CENTER_VERTICAL or Gravity.END
-            maxLines = 1
-        }
-        addView(valueView)
-        if (download) downloadSpeedValue = valueView else uploadSpeedValue = valueView
+    private fun speedRow(title: String, download: Boolean) = row(title, getString(R.string.speed_initial)) { value ->
+        if (download) downloadSpeedValue = value else uploadSpeedValue = value
     }
 
     private fun startNetworkSpeedSampling() {
@@ -243,11 +224,14 @@ class DetailsActivity : SettingsPageActivity() {
         parent.addView(card)
     }
 
-    private fun row(title: String, value: String) = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-        setPadding(dp(16), dp(9), dp(14), dp(9)); minimumHeight = dp(54)
-        addView(TextView(this@DetailsActivity).apply { text = title; textSize = 16f; setTextColor(primary); gravity = Gravity.CENTER_VERTICAL }, LinearLayout.LayoutParams(0,-1,1f))
-        addView(TextView(this@DetailsActivity).apply { text = value; textSize = 15f; setTextColor(secondary); gravity = Gravity.CENTER_VERTICAL or Gravity.END; maxLines = 1 })
+    private fun row(title: String, value: String, bind: (TextView) -> Unit = {}): SettingsRow {
+        val field = TextView(this).apply {
+            text = value
+            textSize = 15f
+            setTextColor(secondary)
+        }
+        bind(field)
+        return SettingsRow(this, title, primary).apply { addValue(field) }
     }
 
     private fun separatorView() = View(this).apply { setBackgroundColor(separator); layoutParams = LinearLayout.LayoutParams(-1,1).apply { marginStart = dp(16) } }

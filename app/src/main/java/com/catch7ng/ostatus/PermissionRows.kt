@@ -20,9 +20,8 @@ internal class PermissionRows(private val activity: SettingsPageActivity, privat
         val status = TextView(activity).apply {
             textSize = 14f
             setTextColor(activity.secondary)
-            setPaddingRelative(activity.dp(8), 0, 0, 0)
         }
-        row.addView(status)
+        row.addValue(status)
         if (!grantedOnly) {
             row.setOnClickListener { item.open(activity) }
             row.isFocusable = true

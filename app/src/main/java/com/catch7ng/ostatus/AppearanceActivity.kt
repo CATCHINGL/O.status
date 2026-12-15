@@ -200,7 +200,7 @@ class AppearanceActivity : SettingsPageActivity() {
         val line = row(parent, part.label)
         val value = text(13, secondary)
         colourValues[part] = value
-        line.addView(value)
+        line.addValue(value)
         clickable(line) {
             IndicatorColourEditor.create(part, effectiveColour(part)).show(supportFragmentManager, "edit_colour")
         }

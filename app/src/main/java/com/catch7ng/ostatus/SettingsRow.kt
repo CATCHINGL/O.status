@@ -3,9 +3,10 @@ package com.catch7ng.ostatus
 import android.content.Context
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.InsetDrawable
+import android.text.Layout
 import android.view.Gravity
 import android.view.View
-import android.widget.FrameLayout
+import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
 import kotlin.math.roundToInt
@@ -33,29 +34,70 @@ internal class SettingsRow(
     colour: Int,
     subtitle: TextView? = null,
     titleAction: View? = null
-) : LinearLayout(context) {
+) : ViewGroup(context) {
+    val label = TextView(context).apply { text = title; textSize = 16f; setTextColor(colour) }
+    private val heading: View
+    private val helpWidth = if (titleAction == null) 0 else dp(48)
+    private var stacked = false
+    private val gap = dp(4)
+
     init {
-        gravity = Gravity.CENTER_VERTICAL
         setPaddingRelative(dp(16), dp(if (titleAction == null) 9 else 3), dp(14), dp(if (titleAction == null) 9 else 3))
         minimumHeight = dp(54)
-        val label = TextView(context).apply { text = title; textSize = 16f; setTextColor(colour) }
         val labels = if (subtitle == null) label else LinearLayout(context).apply {
-            orientation = VERTICAL
+            orientation = LinearLayout.VERTICAL
             addView(label)
             addView(subtitle)
         }
-        if (titleAction == null) {
-            addView(labels, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
-        } else {
-            val group = LinearLayout(context).apply {
-                gravity = Gravity.CENTER_VERTICAL
-                addView(labels, LayoutParams(-2, -2, 1f))
-                addView(titleAction, LayoutParams(dp(48), dp(48)))
-            }
-            addView(FrameLayout(context).apply {
-                addView(group, FrameLayout.LayoutParams(-2, -2, Gravity.START or Gravity.CENTER_VERTICAL))
-            }, LayoutParams(0, -2, 1f))
+        heading = if (titleAction == null) labels else LinearLayout(context).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(labels, LinearLayout.LayoutParams(-2, -2, 1f))
+            addView(titleAction, LinearLayout.LayoutParams(helpWidth, helpWidth))
         }
+        addView(heading, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
+    }
+
+    // The second child is the entire trailing control. Only the title needs to fit
+    // on one line; a longer subtitle can wrap beside the control.
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val control = getChildAt(1)
+        if (control != null) measureChild(control, widthMeasureSpec, heightMeasureSpec)
+        val reserved = if (control == null) 0 else control.measuredWidth + dp(8)
+        val padding = paddingLeft + paddingRight
+        val titleWidth = Layout.getDesiredWidth(label.text, label.paint) + helpWidth
+        stacked = control != null && MeasureSpec.getMode(widthMeasureSpec) != MeasureSpec.UNSPECIFIED &&
+            titleWidth + padding + reserved > MeasureSpec.getSize(widthMeasureSpec)
+        val used = if (stacked) padding else padding + reserved
+        heading.measure(
+            getChildMeasureSpec(widthMeasureSpec, used, LayoutParams.WRAP_CONTENT),
+            getChildMeasureSpec(heightMeasureSpec, paddingTop + paddingBottom, LayoutParams.WRAP_CONTENT)
+        )
+        val controlHeight = control?.measuredHeight ?: 0
+        val contentHeight = if (stacked) heading.measuredHeight + gap + controlHeight
+            else maxOf(heading.measuredHeight, controlHeight)
+        setMeasuredDimension(
+            getDefaultSize(heading.measuredWidth + padding + reserved, widthMeasureSpec),
+            resolveSize(maxOf(minimumHeight, contentHeight + paddingTop + paddingBottom), heightMeasureSpec)
+        )
+    }
+
+    override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+        val rtl = layoutDirection == LAYOUT_DIRECTION_RTL
+        val start = if (rtl) width - paddingRight - heading.measuredWidth else paddingLeft
+        val space = height - paddingTop - paddingBottom
+        val titleY = if (stacked) paddingTop else paddingTop + (space - heading.measuredHeight) / 2
+        heading.layout(start, titleY, start + heading.measuredWidth, titleY + heading.measuredHeight)
+
+        val control = getChildAt(1) ?: return
+        val end = if (rtl) paddingLeft else width - paddingRight - control.measuredWidth
+        val controlY = if (stacked) titleY + heading.measuredHeight + gap
+            else paddingTop + (space - control.measuredHeight) / 2
+        control.layout(end, controlY, end + control.measuredWidth, controlY + control.measuredHeight)
+    }
+
+    fun addValue(value: TextView) {
+        value.gravity = Gravity.CENTER_VERTICAL or Gravity.END
+        addView(value, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
     }
 
     fun addToggle(initial: Boolean, onToggle: (Boolean) -> Boolean): OStatusSwitch {
