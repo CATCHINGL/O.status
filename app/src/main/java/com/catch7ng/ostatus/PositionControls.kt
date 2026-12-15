@@ -5,6 +5,7 @@ import android.content.Intent
 import android.graphics.Color
 import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
@@ -25,6 +26,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import java.text.NumberFormat
+import kotlin.math.ceil
 
 internal class PositionControls(
     private val host: SettingsPageActivity,
@@ -163,12 +165,39 @@ internal class PositionControls(
 
     private fun selectedSide() = if (prefs.getString("duo_side", "right") == "left") "left" else "right"
 
-    private fun controlRow(control: PositionValue): LinearLayout {
+    private fun controlRow(control: PositionValue): SettingsRow {
         val title = getString(control.label)
         val field = numberField(control)
         numberFields[control] = field
-        val controls = LinearLayout(host).apply {
-            gravity = Gravity.CENTER_VERTICAL or Gravity.END
+        val lower = formatNumber(control, control.range.start)
+        val upper = formatNumber(control, control.range.endInclusive)
+        val sample = when (control) {
+            // Geist has proportional digits. For example, 200% is wider than 250%.
+            PositionValue.SIZE, PositionValue.LOW_BATTERY -> upper.map { if (it.isDigit()) '0' else it }.joinToString("")
+            PositionValue.OUTLINE -> String.format(resources.configuration.locales[0], "%.2f", control.range.endInclusive)
+            else -> upper
+        }
+        val controls = object : LinearLayout(host) {
+            override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+                // Geist is applied after the page is populated. Size against the final font,
+                // keeping the stepper stationary while editing or changing the value.
+                val paint = field.paint
+                val digit = paint.measureText("0")
+                val bounds = maxOf(paint.measureText(lower), paint.measureText(upper))
+                // Six wide digits leave room for a signed four-digit offset and still fit ±10000.
+                val target = when (control) {
+                    PositionValue.HORIZONTAL, PositionValue.VERTICAL -> 6 * digit
+                    else -> paint.measureText(sample) + digit
+                }
+                val preferred = maxOf(dp(48), ceil(maxOf(bounds, target)).toInt())
+                val total = resolveSize(preferred + 3 * dp(48), widthMeasureSpec)
+                field.layoutParams.width = minOf(preferred, (total - 3 * dp(36)).coerceAtLeast(0))
+                super.onMeasure(MeasureSpec.makeMeasureSpec(total, MeasureSpec.EXACTLY), heightMeasureSpec)
+            }
+        }.apply {
+            gravity = Gravity.CENTER_VERTICAL
+            isBaselineAligned = false
+            fun buttonParams() = LinearLayout.LayoutParams(0, dp(48), 1f)
             addView(ImageButton(context).apply {
                 setImageResource(R.drawable.ic_reset_value)
                 scaleType = ImageView.ScaleType.CENTER
@@ -184,30 +213,16 @@ internal class PositionControls(
                     saveNumber(control, control.default)
                     showNumber(field, control)
                 }
-            }, LinearLayout.LayoutParams(dp(48), dp(48)))
-            addView(stepButton(control, -1), LinearLayout.LayoutParams(dp(44), dp(48)))
-            addView(field, LinearLayout.LayoutParams(dp(72), dp(48)).apply {
-                marginStart = dp(4)
-                marginEnd = dp(4)
-            })
-            addView(stepButton(control, 1), LinearLayout.LayoutParams(dp(44), dp(48)))
+            }, buttonParams())
+            addView(stepButton(control, -1), buttonParams())
+            addView(field, LinearLayout.LayoutParams(-2, -2))
+            addView(stepButton(control, 1), buttonParams())
         }
-        val narrow = resources.configuration.screenWidthDp < 360 || resources.configuration.fontScale >= 1.3f
-        return LinearLayout(host).apply {
-            orientation = if (narrow) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+        return SettingsRow(host, title, primary).apply {
             minimumHeight = dp(62)
             setPaddingRelative(dp(16), dp(8), dp(12), dp(8))
-            val label = TextView(context).apply {
-                text = title
-                textSize = 16f
-                setTextColor(primary)
-                labelFor = field.id
-            }
-            addView(label, if (narrow) LinearLayout.LayoutParams(-1, -2) else LinearLayout.LayoutParams(0, -2, 1f))
-            addView(controls, LinearLayout.LayoutParams(if (narrow) -1 else -2, -2).apply {
-                if (narrow) topMargin = dp(4) else marginStart = dp(6)
-            })
+            label.labelFor = field.id
+            addView(controls, LinearLayout.LayoutParams(-2, -2))
         }
     }
 
@@ -216,7 +231,8 @@ internal class PositionControls(
         isSingleLine = true
         textSize = 15f
         gravity = Gravity.CENTER
-        setPadding(dp(4), 0, dp(4), 0)
+        minimumHeight = dp(48)
+        setPadding(0, 0, 0, 0)
         setTextColor(primary)
         val numberFlags = when {
             control == PositionValue.OUTLINE -> InputType.TYPE_NUMBER_FLAG_DECIMAL
@@ -269,15 +285,18 @@ internal class PositionControls(
     private fun readNumber(control: PositionValue) = storedNumber(control).coerceIn(control.range)
 
     private fun showNumber(field: EditText, control: PositionValue) {
-        val value = readNumber(control)
+        field.setText(formatNumber(control, readNumber(control)))
+    }
+
+    private fun formatNumber(control: PositionValue, value: Float): String {
         val locale = resources.configuration.locales[0]
-        field.setText(when (control) {
+        return when (control) {
             PositionValue.SIZE, PositionValue.LOW_BATTERY ->
                 NumberFormat.getPercentInstance(locale).format(value / 100.0)
             PositionValue.OUTLINE -> OutlineWidth.format(value, locale)
             PositionValue.DND -> String.format(locale, "%d", value.toInt())
             else -> String.format(locale, if (value > 0) "%+d" else "%d", value.toInt())
-        })
+        }
     }
 
     private fun saveNumber(control: PositionValue, value: Float) {
@@ -305,10 +324,17 @@ internal class PositionControls(
         }
         val button = TextView(host).apply {
             text = if (direction < 0) "−" else "+"
-            textSize = 21f
+            textSize = 20f
             gravity = Gravity.CENTER
             setTextColor(primary)
-            background = rounded(controlFill, 24)
+            val circle = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(controlFill)
+            }
+            background = LayerDrawable(arrayOf(circle)).apply {
+                setLayerSize(0, dp(36), dp(36))
+                setLayerGravity(0, Gravity.CENTER)
+            }
             contentDescription = getString(
                 if (direction < 0) R.string.decrease_position_value else R.string.increase_position_value,
                 getString(control.label)
