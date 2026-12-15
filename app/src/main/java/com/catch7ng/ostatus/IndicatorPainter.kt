@@ -103,7 +103,7 @@ internal class IndicatorPainter {
         close()
         transform(Matrix().apply {
             setScale(0.9f, 0.9f, 237f, 349f)
-            postTranslate(0f, -3f)
+            postTranslate(7f, -3f)
         })
     }
 
