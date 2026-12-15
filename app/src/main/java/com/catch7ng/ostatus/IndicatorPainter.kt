@@ -141,9 +141,12 @@ internal class IndicatorPainter {
             drawPart(outlineColour, stroke) { c.drawPath(shape.terminal, it) }
         }
         paint.style = Paint.Style.FILL
-        if (center is CenterIcon.Bars) drawCellular(c, center.signal, true, outlineColour, stroke)
+        if (center is CenterIcon.Bars) {
+            val slot = if (bottom == BottomIcon.None) SignalSlot.CENTER else SignalSlot.ABOVE_LABEL
+            drawCellular(c, center.signal, slot, outlineColour, stroke)
+        }
         when (bottom) {
-            is BottomIcon.Dots -> drawCellular(c, bottom.signal, false, outlineColour, stroke)
+            is BottomIcon.Dots -> drawCellular(c, bottom.signal, SignalSlot.DOTS, outlineColour, stroke)
             is BottomIcon.Airplane -> {
                 paint.color = bottom.colour
                 drawPart(outlineColour, stroke) { c.drawPath(airplane, it) }
@@ -250,13 +253,23 @@ internal class IndicatorPainter {
         return mask
     }
 
+    private enum class SignalSlot { ABOVE_LABEL, CENTER, DOTS }
+
+    // Keep the optical anchors fixed as individual bars light up.
+    private enum class BarLayout(
+        val firstX: Float, val firstHeight: Float, val radius: Float,
+        val bottomAboveLabel: Float, val bottomAlone: Float
+    ) {
+        SINGLE(181.5f, 51f, 11.5f, 237f, 259f),
+        DUAL(179.5f, 46f, 9f, 220f, 238f)
+    }
+
     private fun drawCellular(
-        c: Canvas, signal: CellularSignal, bars: Boolean, outlineColour: Int, stroke: Float
+        c: Canvas, signal: CellularSignal, slot: SignalSlot, outlineColour: Int, stroke: Float
     ) {
         val other = signal.otherLevel
-        val mainBottom = if (other == null) 243f else 214f
-        val firstHeight = if (other == null) 51f else 46f
-        val mainRadius = if (other == null) 11.5f else 9f
+        val bars = if (other == null) BarLayout.SINGLE else BarLayout.DUAL
+        val mainBottom = if (slot == SignalSlot.CENTER) bars.bottomAlone else bars.bottomAboveLabel
 
         // Paint all outlines first so a wide stroke cannot cover a neighbouring bar.
         fun row(level: Int, secondary: Boolean, outline: Boolean) {
@@ -266,13 +279,14 @@ internal class IndicatorPainter {
                     paint.color = outlineColour
                     paint.alpha = Color.alpha(colour) * Color.alpha(outlineColour) / 255
                 } else paint.color = colour
-                if (bars) {
-                    val cx = 181.5f + 37f * i
+                if (slot != SignalSlot.DOTS) {
+                    val cx = bars.firstX + 37f * i
                     if (secondary) {
-                        c.drawRoundRect(cx - 10.5f, 225f, cx + 10.5f, 244f, 7f, 7f, paint)
+                        val top = mainBottom + 11f
+                        c.drawRoundRect(cx - 10.5f, top, cx + 10.5f, top + 19f, 7f, 7f, paint)
                     } else {
-                        val top = mainBottom - firstHeight - 12f * i
-                        c.drawRoundRect(cx - 11.5f, top, cx + 11.5f, mainBottom, mainRadius, mainRadius, paint)
+                        val top = mainBottom - bars.firstHeight - 12f * i
+                        c.drawRoundRect(cx - 11.5f, top, cx + 11.5f, mainBottom, bars.radius, bars.radius, paint)
                     }
                 } else if (other != null) {
                     val y = (if (secondary) 366f else 322f) + DUAL_DOT_SHIFT
