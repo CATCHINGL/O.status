@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="section_appearance">화면 설정</string>
-    <string name="indicator_colour_help">자동 테마 안내</string>
-    <string name="battery_percentage">배터리 잔량 백분율</string>
+    <string name="indicator_colour_help">색상 자동 설정 안내</string>
+    <string name="battery_percentage">배터리 잔량(%) 표시</string>
     <string name="section_permissions">권한</string>
     <string name="display_over_apps">다른 앱 위에 표시</string>
     <string name="phone_status">휴대전화 상태</string>
@@ -12,7 +12,7 @@
     <string name="language">언어</string>
     <string name="system_default">시스템 기본값</string>
     <string name="version_label">버전 %1$s</string>
-    <string name="shizuku_explanation">자동 테마는 Shizuku로 상태 표시줄 색상을 감지합니다. Shizuku를 사용할 수 없으면 아래의 대체 테마를 사용합니다.</string>
+    <string name="shizuku_explanation">O.status는 Shizuku를 통해 상태 표시줄 아이콘의 색상을 확인하고 표시기의 기본 색상을 검은색이나 흰색으로 자동 변경합니다. 이 설정을 끄거나 아이콘 색상을 확인할 수 없으면 아래에서 지정한 기본 색상 조합을 사용합니다.</string>
     <string name="colour_black">검은색</string>
     <string name="colour_white">흰색</string>
     <string name="allowed">허용됨</string>
@@ -21,7 +21,7 @@
     <string name="shizuku_not_connected">"연결되지 않음  ›"</string>
     <string name="connected">연결됨</string>
     <string name="back">뒤로</string>
-    <string name="size">크기</string>
+    <string name="size">크기 배율</string>
     <string name="horizontal">가로 위치</string>
     <string name="vertical">세로 위치</string>
     <string name="reset_to_default">기본값으로 재설정</string>
@@ -54,10 +54,10 @@
     <string name="notification_channel_overlay">O.status 오버레이</string>
     <string name="notification_active">실행 중</string>
     <string name="indicator_appearance">표시기 모양</string>
-    <string name="auto_theme">자동 테마</string>
+    <string name="auto_theme">색상 자동 설정</string>
     <string name="appearance_preview">미리보기</string>
     <string name="base_style">기본 스타일</string>
-    <string name="section_fallback_theme">대체 사용자 지정 테마</string>
+    <string name="section_fallback_theme">기본 색상 조합</string>
     <string name="section_extra_appearance">추가 외관</string>
     <string name="indicator_outline">윤곽선</string>
     <string name="outline_colour">윤곽선 색상</string>
@@ -109,8 +109,8 @@
     <string name="reset_position_value">%1$s 초기화</string>
     <string name="decrease_position_value">%1$s 줄이기</string>
     <string name="increase_position_value">%1$s 늘리기</string>
-    <string name="allowed_permissions">허용된 권한</string>
-    <string name="no_allowed_permissions">아직 허용된 권한이 없습니다.</string>
+    <string name="allowed_permissions">허용한 권한</string>
+    <string name="no_allowed_permissions">아직 허용한 권한이 없습니다.</string>
     <string name="preview_background">%1$s 배경 미리보기</string>
 
     <string name="colour_help">%1$s 안내</string>

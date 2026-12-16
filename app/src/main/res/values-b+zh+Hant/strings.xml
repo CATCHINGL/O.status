@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="section_appearance">外觀</string>
-    <string name="indicator_colour_help">關於自動主題</string>
-    <string name="battery_percentage">電量百分比</string>
+    <string name="indicator_colour_help">關於自動配色</string>
+    <string name="battery_percentage">顯示電量百分比</string>
     <string name="section_permissions">權限</string>
     <string name="display_over_apps">顯示在其他應用程式上層</string>
     <string name="phone_status">手機狀態</string>
-    <string name="do_not_disturb_access">勿擾模式存取權</string>
+    <string name="do_not_disturb_access">請勿打擾存取權</string>
     <string name="section_options">選項</string>
     <string name="details">詳細資料</string>
     <string name="language">語言</string>
     <string name="system_default">跟隨系統</string>
     <string name="version_label">版本 %1$s</string>
-    <string name="shizuku_explanation">自動主題透過 Shizuku 偵測狀態列配色。Shizuku 無法使用時，將採用下方的備用主題。</string>
+    <string name="shizuku_explanation">開啟後，O.status 會透過 Shizuku 偵測狀態列圖示的顏色，自動將指示器的主色切換為黑色或白色。關閉「自動配色」或無法偵測時，會使用下方設定的預設配色。</string>
     <string name="colour_black">黑色</string>
     <string name="colour_white">白色</string>
     <string name="allowed">已允許</string>
@@ -21,7 +21,7 @@
     <string name="shizuku_not_connected">"未連線  ›"</string>
     <string name="connected">已連線</string>
     <string name="back">返回</string>
-    <string name="size">大小</string>
+    <string name="size">縮放比例</string>
     <string name="horizontal">水平位移</string>
     <string name="vertical">垂直位移</string>
     <string name="reset_to_default">還原預設值</string>
@@ -54,10 +54,10 @@
     <string name="notification_channel_overlay">O.status 懸浮圖層</string>
     <string name="notification_active">執行中</string>
     <string name="indicator_appearance">指示器外觀</string>
-    <string name="auto_theme">自動主題</string>
+    <string name="auto_theme">自動配色</string>
     <string name="appearance_preview">效果預覽</string>
     <string name="base_style">基礎樣式</string>
-    <string name="section_fallback_theme">備用自訂主題</string>
+    <string name="section_fallback_theme">預設配色</string>
     <string name="section_extra_appearance">額外外觀</string>
     <string name="indicator_outline">描邊</string>
     <string name="outline_colour">描邊顏色</string>
@@ -109,8 +109,8 @@
     <string name="reset_position_value">重設%1$s</string>
     <string name="decrease_position_value">減少%1$s</string>
     <string name="increase_position_value">增加%1$s</string>
-    <string name="allowed_permissions">已允許權限</string>
-    <string name="no_allowed_permissions">目前沒有已允許的權限。</string>
+    <string name="allowed_permissions">已允許的權限</string>
+    <string name="no_allowed_permissions">尚未允許任何權限</string>
     <string name="preview_background">%1$s背景預覽</string>
 
     <string name="colour_help">關於%1$s</string>

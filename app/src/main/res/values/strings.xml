@@ -7,18 +7,18 @@
     <string name="section_status_bar" translatable="false">O STATUS BAR</string>
     <string name="status_bar" translatable="false">O Status Bar</string>
     <string name="section_appearance">APPEARANCE</string>
-    <string name="indicator_colour_help">About automatic theme</string>
-    <string name="battery_percentage">Battery Percentage</string>
+    <string name="indicator_colour_help">About automatic colours</string>
+    <string name="battery_percentage">Show battery percentage</string>
     <string name="section_permissions">PERMISSIONS</string>
     <string name="display_over_apps">Display Over Apps</string>
     <string name="phone_status">Phone Status</string>
-    <string name="do_not_disturb_access">Do Not Disturb Access</string>
+    <string name="do_not_disturb_access">Do Not Disturb access</string>
     <string name="section_options">OPTIONS</string>
     <string name="details">Details</string>
     <string name="language">Language</string>
     <string name="system_default">System default</string>
     <string name="version_label">V%1$s</string>
-    <string name="shizuku_explanation">Automatic theme uses Shizuku to detect the status bar colours. If Shizuku is unavailable, the fallback theme below is used.</string>
+    <string name="shizuku_explanation">O.status uses Shizuku to check the colour of your status bar icons and automatically sets the indicator’s primary colour to black or white. If automatic colours are off or the icon colour can’t be detected, O.status uses the default colours you set below.</string>
     <string name="colour_black">Black</string>
     <string name="colour_white">White</string>
     <string name="allowed">Allowed</string>
@@ -27,7 +27,7 @@
     <string name="shizuku_not_connected">"Not Connected  ›"</string>
     <string name="connected">Connected</string>
     <string name="back">Back</string>
-    <string name="size">Size</string>
+    <string name="size">Scale</string>
     <string name="horizontal">Horizontal</string>
     <string name="vertical">Vertical</string>
     <string name="reset_to_default">Reset to Default</string>
@@ -65,10 +65,10 @@
     <string name="notification_channel_overlay">O.status overlay</string>
     <string name="notification_active">Active</string>
     <string name="indicator_appearance">Indicator appearance</string>
-    <string name="auto_theme">Automatic theme</string>
+    <string name="auto_theme">Automatic colours</string>
     <string name="appearance_preview">PREVIEW</string>
     <string name="base_style">BASE STYLE</string>
-    <string name="section_fallback_theme">CUSTOM FALLBACK THEME</string>
+    <string name="section_fallback_theme">DEFAULT COLOURS</string>
     <string name="section_extra_appearance">EXTRA APPEARANCE</string>
     <string name="indicator_outline">Outline</string>
     <string name="outline_colour">Outline colour</string>
@@ -120,8 +120,8 @@
     <string name="reset_position_value">Reset %1$s</string>
     <string name="decrease_position_value">Decrease %1$s</string>
     <string name="increase_position_value">Increase %1$s</string>
-    <string name="allowed_permissions">Allowed permissions</string>
-    <string name="no_allowed_permissions">No permissions have been allowed yet.</string>
+    <string name="allowed_permissions">Granted permissions</string>
+    <string name="no_allowed_permissions">No permissions granted yet.</string>
     <string name="preview_background">Preview on %1$s</string>
 
     <string name="colour_help">%1$s information</string>
