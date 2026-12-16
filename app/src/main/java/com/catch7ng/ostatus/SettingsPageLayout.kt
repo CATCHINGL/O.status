@@ -2,6 +2,7 @@ package com.catch7ng.ostatus
 
 import android.content.Context
 import android.graphics.Typeface
+import android.graphics.Rect
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -17,6 +18,17 @@ internal class SettingsPageLayout(
     colour: Int,
     back: (() -> Unit)?
 ) : LinearLayout(context) {
+    val stickyHeader = LinearLayout(context).apply {
+        orientation = VERTICAL
+        setPaddingRelative(dp(20), dp(4), dp(20), dp(8))
+        setBackgroundResource(R.color.page_background)
+        // Draw and hit-test before the rows scrolling underneath, without a shadow.
+        translationZ = 1f
+        outlineProvider = null
+        isClickable = true
+        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+        visibility = GONE
+    }
     val body = LinearLayout(context).apply {
         orientation = VERTICAL
         setPaddingRelative(dp(20), dp(4), dp(20), dp(28))
@@ -61,6 +73,7 @@ internal class SettingsPageLayout(
         scroll.addView(LinearLayout(context).apply {
             orientation = VERTICAL
             addView(expandedTitle, LayoutParams(-1, dp(1)))
+            addView(stickyHeader, LayoutParams(-1, -2))
             addView(body, LayoutParams(-1, -2))
         })
         addView(scroll, LayoutParams(-1, 0, 1f))
@@ -150,6 +163,31 @@ internal class SettingsPageLayout(
             super.onMeasure(widthMeasureSpec, heightMeasureSpec)
         }
 
+        // Leave a reachable row even when the keyboard makes the viewport very short.
+        private val pinnedHeight: Int
+            get() = minOf(stickyHeader.height, (height - dp(64)).coerceAtLeast(0))
+
+        private fun positionHeader() {
+            if (stickyHeader.visibility == VISIBLE) {
+                stickyHeader.translationY = (scrollY + pinnedHeight - stickyHeader.bottom)
+                    .coerceAtLeast(0).toFloat()
+            }
+        }
+
+        override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+            super.onLayout(changed, l, t, r, b)
+            positionHeader()
+        }
+
+        override fun computeScrollDeltaToGetChildRectOnScreen(rect: Rect): Int {
+            val delta = super.computeScrollDeltaToGetChildRectOnScreen(rect)
+            if (stickyHeader.visibility != VISIBLE || rect.top < body.top || rect.height() > height - pinnedHeight) {
+                return delta
+            }
+            // Keep focused fields and keyboard navigation below the preview.
+            return minOf(delta, rect.top - pinnedHeight - scrollY)
+        }
+
         override fun dispatchTouchEvent(event: MotionEvent): Boolean {
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
@@ -165,6 +203,7 @@ internal class SettingsPageLayout(
 
         override fun onScrollChanged(l: Int, t: Int, oldl: Int, oldt: Int) {
             super.onScrollChanged(l, t, oldl, oldt)
+            positionHeader()
             drawTitle(t)
             scheduleSnap()
         }

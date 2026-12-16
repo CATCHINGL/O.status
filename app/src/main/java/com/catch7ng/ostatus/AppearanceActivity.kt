@@ -61,8 +61,8 @@ class AppearanceActivity : SettingsPageActivity() {
         choices.clear()
         colourValues.clear()
         samples.clear()
-        addSectionTitle(content, R.string.appearance_preview)
-        addPreviews(content)
+        addSectionTitle(stickyHeader, R.string.appearance_preview)
+        addPreviews(stickyHeader)
 
         addSectionTitle(content, R.string.section_layout)
         val controls = PositionControls(this, ::updateSamples) { refresh() }

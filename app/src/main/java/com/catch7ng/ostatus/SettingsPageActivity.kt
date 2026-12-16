@@ -29,6 +29,7 @@ abstract class SettingsPageActivity : AppCompatActivity() {
     protected abstract fun addSettings(content: LinearLayout)
     protected open val showBackButton = true
     private lateinit var page: SettingsPageLayout
+    protected val stickyHeader get() = page.stickyHeader
     private var displayedLocales = ""
 
     internal val dark get() = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
@@ -189,8 +190,10 @@ abstract class SettingsPageActivity : AppCompatActivity() {
         displayedLocales = resources.configuration.locales.toLanguageTags()
         page.layoutDirection = resources.configuration.layoutDirection
         page.setTitle(getText(pageTitle))
+        stickyHeader.removeAllViews()
         page.body.removeAllViews()
         addSettings(page.body)
+        stickyHeader.visibility = if (stickyHeader.childCount > 0) View.VISIBLE else View.GONE
         GeistTypography.apply(page)
     }
 
