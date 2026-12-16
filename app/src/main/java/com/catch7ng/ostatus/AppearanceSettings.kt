@@ -69,6 +69,17 @@ internal data class AppearanceSettings(
         private const val LIGHT_GREY = 0xFFBDBDBD.toInt()
         private const val DARK_GREY = 0xFF616161.toInt()
 
+        fun clearAppearance(editor: SharedPreferences.Editor) {
+            // Seed the fresh-install style so load() cannot import a previous theme or boot snapshot.
+            editor.putString(BASE, BaseStyle.GREY.name)
+                .remove(AUTO).remove(PRESET).remove("color_mode").remove("black5")
+                .remove("battery_percentage").remove(LOW_BATTERY_PERCENTAGE).remove(LOW_BATTERY_THRESHOLD)
+                .remove(CHARGING_ICON_ENABLED).remove(SEGMENTED_BATTERY).remove(POWER_SAVE_COLOUR_ENABLED)
+                .remove(OUTLINE_ENABLED).remove(OutlineWidth.KEY)
+            for (part in ColourPart.entries) editor.remove(part.key)
+            editor.remove("indicator_colour_TRACK")
+        }
+
         fun load(context: Context): AppearanceSettings {
             val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
             if (!prefs.contains(BASE)) {

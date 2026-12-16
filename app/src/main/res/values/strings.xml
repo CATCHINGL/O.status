@@ -31,6 +31,8 @@
     <string name="horizontal">Horizontal</string>
     <string name="vertical">Vertical</string>
     <string name="reset_to_default">Reset to Default</string>
+    <string name="reset_appearance_message">All settings on this page will be reset to their defaults. Continue?</string>
+    <string name="reset_appearance_confirm">Reset</string>
     <string name="left">Left</string>
     <string name="right">Right</string>
     <string name="section_battery">BATTERY</string>

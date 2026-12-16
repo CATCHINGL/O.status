@@ -25,6 +25,8 @@
     <string name="horizontal">水平偏移</string>
     <string name="vertical">垂直偏移</string>
     <string name="reset_to_default">恢复默认设置</string>
+    <string name="reset_appearance_message">本页的所有设置将会恢复到默认状态，是否继续？</string>
+    <string name="reset_appearance_confirm">恢复</string>
     <string name="left">左侧</string>
     <string name="right">右侧</string>
     <string name="section_battery">电池</string>

@@ -129,7 +129,31 @@ class AppearanceActivity : SettingsPageActivity() {
             }
         controls.addBurnInProtection(behavior)
         controls.addDndAvoidance(behavior)
-        controls.addPositionReset(content)
+        content.addView(Button(this).apply {
+            setText(R.string.reset_to_default)
+            textSize = 16f
+            isAllCaps = false
+            stateListAnimator = null
+            setTextColor(primary)
+            background = rounded(cardColor, 14)
+            setOnClickListener {
+                if (supportFragmentManager.findFragmentByTag("reset_appearance") == null) {
+                    AppearanceResetDialog().showNow(supportFragmentManager, "reset_appearance")
+                }
+            }
+        }, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(20) })
+    }
+
+    internal fun resetAppearance() {
+        positionControls?.finishNumberEdit()
+        val editor = prefs.edit()
+        PositionControls.clearLayout(editor)
+        AppearanceSettings.clearAppearance(editor)
+        editor.apply()
+        BootPrefs.syncFromNormal(this)
+        scene = PreviewScene.WIFI
+        refreshPage()
+        positionControls?.refreshOverlayLayout()
     }
 
     private fun addFallbackTheme(content: LinearLayout) {

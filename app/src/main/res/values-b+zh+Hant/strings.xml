@@ -25,6 +25,8 @@
     <string name="horizontal">水平位移</string>
     <string name="vertical">垂直位移</string>
     <string name="reset_to_default">還原預設值</string>
+    <string name="reset_appearance_message">此頁面的所有設定都會還原為預設值。要繼續嗎？</string>
+    <string name="reset_appearance_confirm">還原</string>
     <string name="left">左側</string>
     <string name="right">右側</string>
     <string name="section_battery">電池</string>

@@ -19,7 +19,6 @@ import android.view.View
 import android.view.ViewGroup.LayoutParams
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
-import android.widget.Button
 import android.widget.EditText
 import android.widget.ImageButton
 import android.widget.ImageView
@@ -67,9 +66,6 @@ internal class PositionControls(
     private val controlFill get() = if (host.dark) Color.rgb(58, 58, 60) else Color.rgb(229, 229, 234)
     private val numberFields = mutableMapOf<PositionValue, EditText>()
     private var editingField: EditText? = null
-    private lateinit var dndSwitch: OStatusSwitch
-    private lateinit var dndDistance: ExpandableSetting
-    private lateinit var positionSegments: SettingsPageActivity.Segments<String>
 
     fun finishEditOnOutsideTouch(event: MotionEvent) {
         val field = editingField
@@ -84,7 +80,7 @@ internal class PositionControls(
     }
 
     fun addLayout(content: LinearLayout) {
-        positionSegments = host.Segments(listOf("left", "right"), selectedSide(),
+        val positionSegments = host.Segments(listOf("left", "right"), selectedSide(),
             { getString(if (it == "left") R.string.left else R.string.right) }) { side ->
             prefs.edit().putString("duo_side", side).apply()
             applyNow()
@@ -99,18 +95,6 @@ internal class PositionControls(
             addView(controlRow(PositionValue.HORIZONTAL))
             addView(controlRow(PositionValue.VERTICAL))
         })
-    }
-
-    fun addPositionReset(content: LinearLayout) {
-        content.addView(Button(host).apply {
-            setText(R.string.reset_to_default)
-            textSize = 16f
-            isAllCaps = false
-            stateListAnimator = null
-            setTextColor(primary)
-            background = rounded(cardColor, 14)
-            setOnClickListener { resetPosition() }
-        }, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(20) })
     }
 
     fun outlineWidthRow(): View = controlRow(PositionValue.OUTLINE)
@@ -132,8 +116,8 @@ internal class PositionControls(
     fun addDndAvoidance(card: SettingsCard) {
         val title = host.behaviorRow(card, BehaviorHelp.DND)
         val initiallyEnabled = DndAvoidance.isEnabled(prefs)
-        dndDistance = ExpandableSetting(controlRow(PositionValue.DND), initiallyEnabled)
-        dndSwitch = title.addToggle(initiallyEnabled) { enabled ->
+        val dndDistance = ExpandableSetting(controlRow(PositionValue.DND), initiallyEnabled)
+        title.addToggle(initiallyEnabled) { enabled ->
             if (!enabled && editingField === numberFields[PositionValue.DND]) {
                 finishNumberEdit()
             }
@@ -145,19 +129,15 @@ internal class PositionControls(
         card.addView(dndDistance)
     }
 
-    private fun resetPosition() {
-        finishNumberEdit()
-        val edit = prefs.edit().putString("duo_side", "right").remove(DndAvoidance.ENABLED)
-        for (control in PositionValue.entries) {
-            if (control.affectsPosition) edit.remove(control.key)
+    companion object {
+        fun clearLayout(editor: android.content.SharedPreferences.Editor) {
+            editor.remove("duo_side").remove(BurnInProtection.ENABLED).remove(DndAvoidance.ENABLED)
+            // Older installations can also have non-default baseline dimensions.
+            editor.remove("size5").remove("margin5").remove("y5")
+            for (control in PositionValue.entries) {
+                if (control.affectsPosition) editor.remove(control.key)
+            }
         }
-        edit.apply()
-        for ((control, field) in numberFields) showNumber(field, control)
-        val dndEnabled = DndAvoidance.isEnabled(prefs)
-        dndSwitch.isOn = dndEnabled
-        dndDistance.setExpanded(dndEnabled)
-        positionSegments.selection = selectedSide()
-        applyNow()
     }
 
     private fun selectedSide() = if (prefs.getString("duo_side", "right") == "left") "left" else "right"
@@ -346,13 +326,12 @@ internal class PositionControls(
         return button
     }
 
-    private fun rounded(colour: Int, radius: Int) = GradientDrawable().apply {
-        setColor(colour)
-        cornerRadius = dp(radius).toFloat()
-    }
-
     private fun applyNow() {
         onPositionChanged()
+        refreshOverlayLayout()
+    }
+
+    fun refreshOverlayLayout() {
         if (prefs.getBoolean("duo_enabled", true) && Settings.canDrawOverlays(host)) {
             ContextCompat.startForegroundService(host, Intent(host, StatusBarService::class.java))
         }
