@@ -16,6 +16,7 @@ import android.view.Gravity
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewGroup.LayoutParams
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.Button
@@ -25,8 +26,8 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
+import androidx.core.widget.doAfterTextChanged
 import java.text.NumberFormat
-import kotlin.math.ceil
 
 internal class PositionControls(
     private val host: SettingsPageActivity,
@@ -169,35 +170,10 @@ internal class PositionControls(
         val title = getString(control.label)
         val field = numberField(control)
         numberFields[control] = field
-        val lower = formatNumber(control, control.range.start)
-        val upper = formatNumber(control, control.range.endInclusive)
-        val sample = when (control) {
-            // Geist has proportional digits. For example, 200% is wider than 250%.
-            PositionValue.SIZE, PositionValue.LOW_BATTERY -> upper.map { if (it.isDigit()) '0' else it }.joinToString("")
-            PositionValue.OUTLINE -> String.format(resources.configuration.locales[0], "%.2f", control.range.endInclusive)
-            else -> upper
-        }
-        val controls = object : LinearLayout(host) {
-            override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-                // Geist is applied after the page is populated. Size against the final font,
-                // keeping the stepper stationary while editing or changing the value.
-                val paint = field.paint
-                val digit = paint.measureText("0")
-                val bounds = maxOf(paint.measureText(lower), paint.measureText(upper))
-                // Six wide digits leave room for a signed four-digit offset and still fit ±10000.
-                val target = when (control) {
-                    PositionValue.HORIZONTAL, PositionValue.VERTICAL -> 6 * digit
-                    else -> paint.measureText(sample) + digit
-                }
-                val preferred = maxOf(dp(48), ceil(maxOf(bounds, target)).toInt())
-                val total = resolveSize(preferred + 3 * dp(48), widthMeasureSpec)
-                field.layoutParams.width = minOf(preferred, (total - 3 * dp(36)).coerceAtLeast(0))
-                super.onMeasure(MeasureSpec.makeMeasureSpec(total, MeasureSpec.EXACTLY), heightMeasureSpec)
-            }
-        }.apply {
+        val controls = LinearLayout(host).apply {
             gravity = Gravity.CENTER_VERTICAL
             isBaselineAligned = false
-            fun buttonParams() = LinearLayout.LayoutParams(0, dp(48), 1f)
+            fun buttonParams() = LinearLayout.LayoutParams(dp(48), dp(48))
             addView(ImageButton(context).apply {
                 setImageResource(R.drawable.ic_reset_value)
                 scaleType = ImageView.ScaleType.CENTER
@@ -205,9 +181,19 @@ internal class PositionControls(
                 val ripple = TypedValue()
                 context.theme.resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, ripple, true)
                 setBackgroundResource(ripple.resourceId)
-                setPadding(0, 0, 0, 0)
+                // Shift only the arrow 3dp toward minus to balance the gaps on either side.
+                setPaddingRelative(dp(6), 0, 0, 0)
                 contentDescription = getString(R.string.reset_position_value, title)
                 tooltipText = contentDescription
+                fun updateResetState(value: Float) {
+                    isEnabled = value != control.default
+                    alpha = if (isEnabled) 1f else 0.38f
+                }
+                updateResetState(readNumber(control))
+                field.doAfterTextChanged { text ->
+                    val input = if (field.hasFocus()) parseNumber(control, text.toString()) else null
+                    updateResetState(input ?: readNumber(control))
+                }
                 setOnClickListener {
                     finishNumberEdit()
                     saveNumber(control, control.default)
@@ -215,14 +201,14 @@ internal class PositionControls(
                 }
             }, buttonParams())
             addView(stepButton(control, -1), buttonParams())
-            addView(field, LinearLayout.LayoutParams(-2, -2))
+            addView(field, LinearLayout.LayoutParams(0, -2, 1f))
             addView(stepButton(control, 1), buttonParams())
         }
         return SettingsRow(host, title, primary).apply {
-            minimumHeight = dp(62)
-            setPaddingRelative(dp(16), dp(8), dp(12), dp(8))
+            label.setPaddingRelative(dp(16), 0, 0, 0)
+            setPaddingRelative(0, dp(12), dp(12), dp(6))
             label.labelFor = field.id
-            addView(controls, LinearLayout.LayoutParams(-2, -2))
+            addView(controls, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         }
     }
 

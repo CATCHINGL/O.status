@@ -57,26 +57,35 @@ internal class SettingsRow(
         addView(heading, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
     }
 
-    // The second child is the entire trailing control. Only the title needs to fit
-    // on one line; a longer subtitle can wrap beside the control.
+    // Switches stay beside a wrapping title. Full-width controls get
+    // their own line; values and navigation rows still adapt to the title width.
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val control = getChildAt(1)
         if (control != null) measureChild(control, widthMeasureSpec, heightMeasureSpec)
-        val reserved = if (control == null) 0 else control.measuredWidth + dp(8)
+        val controlWidth = control?.measuredWidth ?: 0
+        val reserved = if (control == null) 0 else controlWidth + dp(8)
         val padding = paddingLeft + paddingRight
-        val titleWidth = Layout.getDesiredWidth(label.text, label.paint) + helpWidth
-        stacked = control != null && MeasureSpec.getMode(widthMeasureSpec) != MeasureSpec.UNSPECIFIED &&
-            titleWidth + padding + reserved > MeasureSpec.getSize(widthMeasureSpec)
+        stacked = when {
+            control == null || control is OStatusSwitch -> false
+            control.layoutParams.width == LayoutParams.MATCH_PARENT -> true
+            else -> {
+                val titleWidth = Layout.getDesiredWidth(label.text, label.paint) + helpWidth
+                MeasureSpec.getMode(widthMeasureSpec) != MeasureSpec.UNSPECIFIED &&
+                    titleWidth + padding + reserved > MeasureSpec.getSize(widthMeasureSpec)
+            }
+        }
         val used = if (stacked) padding else padding + reserved
         heading.measure(
             getChildMeasureSpec(widthMeasureSpec, used, LayoutParams.WRAP_CONTENT),
             getChildMeasureSpec(heightMeasureSpec, paddingTop + paddingBottom, LayoutParams.WRAP_CONTENT)
         )
         val controlHeight = control?.measuredHeight ?: 0
+        val contentWidth = if (stacked) maxOf(heading.measuredWidth, controlWidth)
+            else heading.measuredWidth + reserved
         val contentHeight = if (stacked) heading.measuredHeight + gap + controlHeight
             else maxOf(heading.measuredHeight, controlHeight)
         setMeasuredDimension(
-            getDefaultSize(heading.measuredWidth + padding + reserved, widthMeasureSpec),
+            getDefaultSize(contentWidth + padding, widthMeasureSpec),
             resolveSize(maxOf(minimumHeight, contentHeight + paddingTop + paddingBottom), heightMeasureSpec)
         )
     }
