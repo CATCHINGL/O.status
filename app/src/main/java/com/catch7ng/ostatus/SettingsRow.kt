@@ -1,12 +1,16 @@
 package com.catch7ng.ostatus
 
 import android.content.Context
+import android.graphics.Matrix
+import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.InsetDrawable
 import android.text.Layout
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import kotlin.math.roundToInt
@@ -33,7 +37,7 @@ internal class SettingsRow(
     private val title: String,
     colour: Int,
     subtitle: TextView? = null,
-    titleAction: View? = null
+    private val titleAction: ImageButton? = null
 ) : ViewGroup(context) {
     val label = TextView(context).apply { text = title; textSize = 16f; setTextColor(colour) }
     private val heading: View
@@ -51,8 +55,11 @@ internal class SettingsRow(
         }
         heading = if (titleAction == null) labels else LinearLayout(context).apply {
             gravity = Gravity.CENTER_VERTICAL
+            // Keep the same text inset as rows without a help button when the title wraps.
+            labels.setPaddingRelative(0, dp(6), 0, dp(6))
             addView(labels, LinearLayout.LayoutParams(-2, -2, 1f))
-            addView(titleAction, LinearLayout.LayoutParams(helpWidth, helpWidth))
+            titleAction.scaleType = ImageView.ScaleType.MATRIX
+            addView(titleAction, LinearLayout.LayoutParams(helpWidth, helpWidth).apply { gravity = Gravity.BOTTOM })
         }
         addView(heading, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
     }
@@ -96,12 +103,36 @@ internal class SettingsRow(
         val space = height - paddingTop - paddingBottom
         val titleY = if (stacked) paddingTop else paddingTop + (space - heading.measuredHeight) / 2
         heading.layout(start, titleY, start + heading.measuredWidth, titleY + heading.measuredHeight)
+        titleAction?.let { alignHelpIcon(it) }
 
         val control = getChildAt(1) ?: return
         val end = if (rtl) paddingLeft else width - paddingRight - control.measuredWidth
         val controlY = if (stacked) titleY + heading.measuredHeight + gap
             else paddingTop + (space - control.measuredHeight) / 2
         control.layout(end, controlY, end + control.measuredWidth, controlY + control.measuredHeight)
+    }
+
+    // Align the visible circle with the last line without moving the 48dp touch target.
+    private fun alignHelpIcon(button: ImageButton) {
+        val layout = label.layout ?: return
+        val line = layout.lineCount - 1
+        val start = layout.getLineStart(line)
+        val end = layout.getLineEnd(line)
+        val baseline = label.getLineBounds(line, null)
+        val bounds = Rect(0, baseline, 0, baseline)
+        offsetDescendantRectToMyCoords(label, bounds)
+        val baselineInButton = bounds.bottom - heading.top - button.top
+        // CJK glyphs extend below the alphabetic baseline. Latin descenders must not shift the icon.
+        val text = label.text
+        val extra = if ((start until end).any { text[it].category == CharCategory.OTHER_LETTER }) {
+            label.paint.getTextBounds(text, start, end, bounds)
+            bounds.bottom
+        } else 0
+        val icon = button.drawable
+        val x = (button.width - button.paddingLeft - button.paddingRight - icon.intrinsicWidth) / 2f
+        // The 16dp vector has a 1dp inset below the stroke.
+        val y = baselineInButton + extra - icon.intrinsicHeight + dp(1)
+        button.imageMatrix = Matrix().apply { setTranslate(x, y.toFloat()) }
     }
 
     fun addValue(value: TextView) {

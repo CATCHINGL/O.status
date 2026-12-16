@@ -57,15 +57,15 @@ abstract class SettingsPageActivity : AppCompatActivity() {
         }
     }
 
-    internal fun helpButton(description: Int, open: () -> Unit) = ImageButton(this).apply {
+    internal fun helpButton(@StringRes description: Int, vararg args: Any, open: () -> Unit) = ImageButton(this).apply {
         setImageResource(R.drawable.ic_circle_exclamation)
-        scaleType = ImageView.ScaleType.CENTER
         setColorFilter(secondary)
         val ripple = TypedValue()
         theme.resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, ripple, true)
         setBackgroundResource(ripple.resourceId)
-        setPadding(0, 0, 0, 0)
-        contentDescription = getString(description)
+        // Leave about 8dp between the title and the circle within the 48dp touch target.
+        setPaddingRelative(0, 0, dp(18), 0)
+        contentDescription = getString(description, *args)
         setOnClickListener { open() }
     }
 
