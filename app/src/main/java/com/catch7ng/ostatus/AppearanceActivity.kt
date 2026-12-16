@@ -5,7 +5,6 @@ import android.util.TypedValue
 import android.view.MotionEvent
 import android.view.View
 import android.widget.*
-import java.text.NumberFormat
 
 class AppearanceActivity : SettingsPageActivity() {
     override val pageTitle = R.string.indicator_appearance
@@ -15,7 +14,6 @@ class AppearanceActivity : SettingsPageActivity() {
     private lateinit var autoSwitch: OStatusSwitch
     private lateinit var batterySwitch: OStatusSwitch
     private lateinit var lowBatterySwitch: OStatusSwitch
-    private lateinit var lowBatteryDescription: TextView
     private lateinit var chargingIconSwitch: OStatusSwitch
     private lateinit var segmentedBatterySwitch: OStatusSwitch
     private lateinit var powerSaveSwitch: OStatusSwitch
@@ -101,38 +99,28 @@ class AppearanceActivity : SettingsPageActivity() {
         addSectionTitle(content, R.string.section_behavior)
         val behavior = card(content)
         behavior.addView(controls.lowBatteryThresholdRow())
-        lowBatteryDescription = text(13, secondary).apply {
-            setPaddingRelative(0, dp(3), dp(6), 0)
-        }
-        val percentageRow = SettingsRow(this, getString(R.string.low_battery_percentage), primary, lowBatteryDescription)
-        lowBatterySwitch = percentageRow.addToggle(settings.lowBatteryPercentageEnabled) { enabled ->
-            prefs.edit().putBoolean(AppearanceSettings.LOW_BATTERY_PERCENTAGE, enabled).apply()
-            settings = settings.copy(lowBatteryPercentageEnabled = enabled)
-            updateSamples()
-            true
-        }
-        behavior.addView(percentageRow)
-        chargingIconSwitch = row(behavior, R.string.charging_icon_enabled)
+        lowBatterySwitch = behaviorRow(behavior, BehaviorHelp.LOW_BATTERY)
+            .addToggle(settings.lowBatteryPercentageEnabled) { enabled ->
+                prefs.edit().putBoolean(AppearanceSettings.LOW_BATTERY_PERCENTAGE, enabled).apply()
+                settings = settings.copy(lowBatteryPercentageEnabled = enabled)
+                updateSamples()
+                true
+            }
+        chargingIconSwitch = behaviorRow(behavior, BehaviorHelp.CHARGING)
             .addToggle(settings.chargingIconEnabled) { enabled ->
                 prefs.edit().putBoolean(AppearanceSettings.CHARGING_ICON_ENABLED, enabled).apply()
                 settings = settings.copy(chargingIconEnabled = enabled)
                 updateSamples()
                 true
             }
-        val help = helpButton(R.string.segmented_battery_help) {
-            if (supportFragmentManager.findFragmentByTag("segmented_battery_help") == null) {
-                SegmentedBatteryInfoDialog().showNow(supportFragmentManager, "segmented_battery_help")
+        segmentedBatterySwitch = behaviorRow(behavior, BehaviorHelp.SEGMENTED)
+            .addToggle(settings.segmentedBattery) { enabled ->
+                prefs.edit().putBoolean(AppearanceSettings.SEGMENTED_BATTERY, enabled).apply()
+                settings = settings.copy(segmentedBattery = enabled)
+                updateSamples()
+                true
             }
-        }
-        val segmented = SettingsRow(this, getString(R.string.segmented_battery), primary, titleAction = help)
-        segmentedBatterySwitch = segmented.addToggle(settings.segmentedBattery) { enabled ->
-            prefs.edit().putBoolean(AppearanceSettings.SEGMENTED_BATTERY, enabled).apply()
-            settings = settings.copy(segmentedBattery = enabled)
-            updateSamples()
-            true
-        }
-        behavior.addView(segmented)
-        powerSaveSwitch = row(behavior, R.string.power_save_colour_enabled)
+        powerSaveSwitch = behaviorRow(behavior, BehaviorHelp.POWER_SAVE)
             .addToggle(settings.powerSaveColourEnabled) { enabled ->
                 prefs.edit().putBoolean(AppearanceSettings.POWER_SAVE_COLOUR_ENABLED, enabled).apply()
                 settings = settings.copy(powerSaveColourEnabled = enabled)
@@ -252,9 +240,6 @@ class AppearanceActivity : SettingsPageActivity() {
     private fun refresh(syncSwitches: Boolean = true) {
         settings = AppearanceSettings.load(this)
         val isCustom = settings.base == BaseStyle.CUSTOM
-        val threshold = NumberFormat.getPercentInstance(resources.configuration.locales[0])
-            .format(settings.lowBatteryThreshold / 100.0)
-        lowBatteryDescription.text = getString(R.string.low_battery_percentage_description, threshold)
         if (syncSwitches) {
             autoSwitch.isOn = settings.automatic
             batterySwitch.isOn = prefs.getBoolean("battery_percentage", false)

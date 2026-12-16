@@ -127,13 +127,7 @@ internal class PositionControls(
     }
 
     fun addDndAvoidance(card: SettingsCard) {
-        val description = TextView(host).apply {
-            setText(R.string.dnd_avoidance_hint)
-            textSize = 13f
-            setTextColor(secondary)
-            setPaddingRelative(0, dp(3), dp(6), 0)
-        }
-        val title = SettingsRow(host, getString(R.string.dnd_avoidance), primary, description)
+        val title = host.behaviorRow(card, BehaviorHelp.DND)
         val initiallyEnabled = DndAvoidance.isEnabled(prefs)
         dndDistance = ExpandableSetting(controlRow(PositionValue.DND), initiallyEnabled)
         dndSwitch = title.addToggle(initiallyEnabled) { enabled ->
@@ -145,7 +139,6 @@ internal class PositionControls(
             applyNow()
             true
         }
-        card.addView(title)
         card.addView(dndDistance)
     }
 

@@ -61,7 +61,7 @@ internal data class AppearanceSettings(
         const val LOW_BATTERY_PERCENTAGE = "indicator_low_battery_percentage"
         const val LOW_BATTERY_THRESHOLD = "indicator_low_battery_threshold"
         const val DEFAULT_LOW_BATTERY_THRESHOLD = 20
-        val lowBatteryRange = 1..99
+        val lowBatteryRange = 1..50
         const val CHARGING_ICON_ENABLED = "indicator_charging_icon_enabled"
         const val SEGMENTED_BATTERY = "indicator_segmented_battery"
         const val POWER_SAVE_COLOUR_ENABLED = "indicator_power_save_colour_enabled"
