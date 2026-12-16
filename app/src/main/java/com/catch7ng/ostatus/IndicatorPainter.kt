@@ -220,9 +220,19 @@ internal class IndicatorPainter {
         val start = 151.5f
         val sweep = 237f
         val progress = sweep * (percent / 100f)
+        val mask = if (top != BatteryTop.None && !appearance.segmentedBattery) {
+            batteryCutout(label, labelX, stroke)
+        } else null
         fun arc(from: Float, length: Float) {
             if (length <= 0f) return
-            drawPart(outlineColour, stroke) { c.drawArc(batteryBounds, from, length, false, it) }
+            fun layer(brush: Paint, clip: Path?) {
+                val saved = if (clip != null) c.save() else 0
+                if (clip != null) c.clipOutPath(clip)
+                c.drawArc(batteryBounds, from, length, false, brush)
+                if (clip != null) c.restoreToCount(saved)
+            }
+            prepareOutline(outlineColour, stroke)?.let { layer(it, mask?.outline) }
+            layer(paint, mask?.fill)
         }
 
         paint.style = Paint.Style.STROKE
@@ -243,17 +253,10 @@ internal class IndicatorPainter {
             arc(start, minOf(progress, leftSweep))
             arc(rightStart, start + progress - rightStart)
         } else {
-            // Clip both the track and progress, including their outlines, without erasing the background.
-            val saved = if (top != BatteryTop.None) {
-                val count = c.save()
-                c.clipOutPath(batteryCutout(label, labelX, stroke))
-                count
-            } else null
             paint.color = appearance.track
             arc(start, sweep)
             paint.color = appearance.batteryColor
             arc(start, progress)
-            if (saved != null) c.restoreToCount(saved)
         }
 
         paint.style = Paint.Style.FILL
@@ -271,20 +274,25 @@ internal class IndicatorPainter {
         }
     }
 
-    private class BatteryCutout(val label: String?, val stroke: Float, val path: Path)
+    private class BatteryCutout(val label: String?, val stroke: Float, val outline: Path, val fill: Path)
 
-    private fun batteryCutout(label: String?, x: Float, stroke: Float): Path {
-        cutout?.let { if (it.label == label && it.stroke == stroke) return it.path }
+    private fun batteryCutout(label: String?, x: Float, stroke: Float): BatteryCutout {
+        cutout?.let { if (it.label == label && it.stroke == stroke) return it }
         val symbol = if (label == null) chargingBolt else Path().also {
             numberPaint.getTextPath(label, 0, label.length, x, numberBaseline, it)
         }
-        val mask = Path()
         val border = Paint().apply {
             style = Paint.Style.STROKE
             strokeJoin = Paint.Join.ROUND
-            strokeWidth = 2f * (20f + stroke)
         }
-        border.getFillPath(symbol, mask)
+        fun offset(distance: Float) = Path().also {
+            border.strokeWidth = 2f * distance
+            border.getFillPath(symbol, it)
+        }
+        // Keep 20 units clear of the symbol's outline, then reserve one stroke for the cut edge.
+        val gap = 20f + stroke
+        val outline = offset(gap)
+        val fill = if (stroke > 0f) offset(gap + stroke) else null
         // Fill each contour separately so the arc cannot show through holes in digits like 0 and 8.
         val contours = PathMeasure(symbol, true)
         val contour = Path()
@@ -292,11 +300,11 @@ internal class IndicatorPainter {
             contour.rewind()
             if (contours.getSegment(0f, contours.length, contour, true)) {
                 contour.close()
-                mask.op(contour, Path.Op.UNION)
+                outline.op(contour, Path.Op.UNION)
+                fill?.op(contour, Path.Op.UNION)
             }
         } while (contours.nextContour())
-        cutout = BatteryCutout(label, stroke, mask)
-        return mask
+        return BatteryCutout(label, stroke, outline, fill ?: outline).also { cutout = it }
     }
 
     private enum class SignalSlot { ABOVE_LABEL, CENTER, DOTS }
@@ -354,16 +362,19 @@ internal class IndicatorPainter {
         if (other != null) row(other, true, false)
     }
 
+    private fun prepareOutline(outlineColour: Int, outlineWidth: Float): Paint? {
+        if (outlineWidth <= 0f || paint.alpha == 0) return null
+        outlinePaint.set(paint)
+        outlinePaint.color = outlineColour
+        outlinePaint.alpha = paint.alpha * Color.alpha(outlineColour) / 255
+        outlinePaint.style = Paint.Style.STROKE
+        val fillWidth = if (paint.style == Paint.Style.STROKE) paint.strokeWidth else 0f
+        outlinePaint.strokeWidth = fillWidth + 2 * outlineWidth
+        return outlinePaint
+    }
+
     private inline fun drawPart(outlineColour: Int, outlineWidth: Float, draw: (Paint) -> Unit) {
-        if (outlineWidth > 0f && paint.alpha > 0) {
-            outlinePaint.set(paint)
-            outlinePaint.color = outlineColour
-            outlinePaint.alpha = paint.alpha * Color.alpha(outlineColour) / 255
-            outlinePaint.style = Paint.Style.STROKE
-            val fillWidth = if (paint.style == Paint.Style.STROKE) paint.strokeWidth else 0f
-            outlinePaint.strokeWidth = fillWidth + 2 * outlineWidth
-            draw(outlinePaint)
-        }
+        prepareOutline(outlineColour, outlineWidth)?.let(draw)
         draw(paint)
     }
 
