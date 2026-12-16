@@ -92,8 +92,8 @@
     <string name="invalid_colour">Enter 6 or 8 hex digits, for example #808080.</string>
     <string name="checkerboard">Checkerboard</string>
     <string name="position_offset">OFFSET</string>
-    <string name="position_offset_help">About position changes</string>
-    <string name="position_offset_explanation">What you see now is the indicator’s base position. In everyday use, it may shift very slightly around this spot to help reduce screen burn-in.</string>
+    <string name="position_offset_help">About burn-in protection</string>
+    <string name="position_offset_explanation">The indicator moves slightly at regular intervals to reduce the risk of screen burn-in. These movements pause while you’re on this page so you can adjust its position.</string>
     <string name="section_behavior">BEHAVIOUR</string>
     <string name="low_battery_threshold">Low battery threshold</string>
     <string name="low_battery_percentage">Show percentage when battery is low</string>
@@ -111,6 +111,7 @@
     <string name="power_save_colour_enabled">Change colour in power saving mode</string>
     <string name="power_save_help">Preview the power saving colour</string>
     <string name="power_save_explanation">The battery arc changes colour in power saving mode. While charging, the charging colour takes priority.</string>
+    <string name="burn_in_protection">Burn-in protection</string>
     <string name="dnd_avoidance">Do Not Disturb avoidance</string>
     <string name="dnd_avoidance_help">About Do Not Disturb avoidance</string>
     <string name="dnd_avoidance_explanation">When Do Not Disturb turns on, the indicator moves left by the distance you set to make room for the Do Not Disturb icon. It moves back when the mode turns off.\n\nThis only applies when the indicator is on the right.</string>

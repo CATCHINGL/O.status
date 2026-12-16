@@ -127,6 +127,7 @@ class AppearanceActivity : SettingsPageActivity() {
                 updateSamples()
                 true
             }
+        controls.addBurnInProtection(behavior)
         controls.addDndAvoidance(behavior)
         controls.addPositionReset(content)
     }

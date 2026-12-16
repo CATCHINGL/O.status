@@ -18,6 +18,7 @@ internal enum class BehaviorHelp(@StringRes val title: Int, @StringRes val help:
     CHARGING(R.string.charging_icon_enabled, R.string.charging_icon_help, R.string.charging_icon_explanation),
     SEGMENTED(R.string.segmented_battery, R.string.segmented_battery_help, R.string.segmented_battery_explanation),
     POWER_SAVE(R.string.power_save_colour_enabled, R.string.power_save_help, R.string.power_save_explanation),
+    BURN_IN(R.string.burn_in_protection, R.string.position_offset_help, R.string.position_offset_explanation),
     DND(R.string.dnd_avoidance, R.string.dnd_avoidance_help, R.string.dnd_avoidance_explanation)
 }
 
@@ -40,7 +41,7 @@ class BehaviorInfoDialog : AppCompatDialogFragment() {
         val builder = AlertDialog.Builder(requireContext())
             .setPositiveButton(android.R.string.ok, null)
         val frame = when (topic) {
-            BehaviorHelp.DND ->
+            BehaviorHelp.BURN_IN, BehaviorHelp.DND ->
                 return builder.setTitle(topic.help).setMessage(topic.explanation).create()
             BehaviorHelp.LOW_BATTERY, BehaviorHelp.CHARGING -> PreviewFrame.ARC
             BehaviorHelp.SEGMENTED -> PreviewFrame.TOP
@@ -128,7 +129,7 @@ class BehaviorInfoDialog : AppCompatDialogFragment() {
                     style = style.copy(powerSaveColourEnabled = true)
                 })
             }
-            BehaviorHelp.DND -> error("Text-only topic")
+            BehaviorHelp.BURN_IN, BehaviorHelp.DND -> error("Text-only topic")
         }
         return builder.setTitle(topic.title).setPreviewContent(message, comparison).create()
     }

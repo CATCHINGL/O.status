@@ -81,8 +81,8 @@
     <string name="invalid_colour">請輸入 6 或 8 位十六進位色碼，例如 #808080。</string>
     <string name="checkerboard">棋盤格</string>
     <string name="position_offset">偏移</string>
-    <string name="position_offset_help">關於位置微移</string>
-    <string name="position_offset_explanation">你現在看到的是指示器的基準位置。日常使用時，指示器會偶爾在這個位置附近輕微移動，以降低螢幕烙印的風險。</string>
+    <string name="position_offset_help">關於防烙印</string>
+    <string name="position_offset_explanation">開啟後，指示器會定期小幅移動，以降低螢幕烙印的風險。停留在此頁面時，指示器會暫停移動，方便你調整位置。</string>
     <string name="section_behavior">行為</string>
     <string name="low_battery_threshold">低電量閾值</string>
     <string name="low_battery_percentage">低電量時顯示百分比</string>
@@ -100,6 +100,7 @@
     <string name="power_save_colour_enabled">開啟省電模式時變色</string>
     <string name="power_save_help">預覽省電模式變色</string>
     <string name="power_save_explanation">開啟後，電量弧線會在省電模式下變色。充電時則優先使用充電顏色。</string>
+    <string name="burn_in_protection">防烙印</string>
     <string name="dnd_avoidance">勿擾避讓</string>
     <string name="dnd_avoidance_help">關於勿擾避讓</string>
     <string name="dnd_avoidance_explanation">開啟勿擾模式時，指示器會依設定的距離向左移動，為勿擾圖示留出空間。關閉勿擾模式後，指示器會回到原位。\n\n僅在指示器位於右側時生效。</string>

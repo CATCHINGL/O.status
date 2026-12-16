@@ -94,12 +94,7 @@ internal class PositionControls(
         content.addView(SettingsCard(host, cardColor).apply {
             addView(controlRow(PositionValue.SIZE))
         })
-        val help = host.helpButton(R.string.position_offset_help) {
-            if (host.supportFragmentManager.findFragmentByTag("offset_help") == null) {
-                PositionShiftInfoDialog().showNow(host.supportFragmentManager, "offset_help")
-            }
-        }
-        host.addSectionTitle(content, R.string.position_offset, help)
+        host.addSectionTitle(content, R.string.position_offset)
         content.addView(SettingsCard(host, cardColor, separator).apply {
             addView(controlRow(PositionValue.HORIZONTAL))
             addView(controlRow(PositionValue.VERTICAL))
@@ -124,6 +119,14 @@ internal class PositionControls(
 
     fun finishOutlineWidthEdit() {
         if (editingField === numberFields[PositionValue.OUTLINE]) finishNumberEdit()
+    }
+
+    fun addBurnInProtection(card: SettingsCard) {
+        val row = host.behaviorRow(card, BehaviorHelp.BURN_IN)
+        row.addToggle(BurnInProtection.isEnabled(prefs)) { enabled ->
+            prefs.edit().putBoolean(BurnInProtection.ENABLED, enabled).apply()
+            true
+        }
     }
 
     fun addDndAvoidance(card: SettingsCard) {

@@ -33,9 +33,7 @@ class StatusBarService : Service() {
     private var pixelShiftIndex = 0
     private var pixelShiftXPx = 0
     private var pixelShiftYPx = 0
-    private val positionPreviewObserver = Observer<Boolean> { previewing ->
-        updatePixelShifting(previewing)
-    }
+    private val positionPreviewObserver = Observer<Boolean> { updatePixelShifting() }
     private val pixelShiftRunnable = object : Runnable {
         override fun run() {
             if (!::lp.isInitialized) return
@@ -136,13 +134,16 @@ class StatusBarService : Service() {
         return true
     }
 
-    private fun updatePixelShifting(previewing: Boolean) {
+    private fun updatePixelShifting() {
         pixelShiftHandler.removeCallbacks(pixelShiftRunnable)
         pixelShiftIndex = 0
         pixelShiftXPx = 0
         pixelShiftYPx = 0
         applyTemporaryPosition()
-        if (!previewing) pixelShiftHandler.postDelayed(pixelShiftRunnable, 60_000L)
+        if (OverlayPositionPreview.active.value == true) return
+        if (BurnInProtection.isEnabled(getSharedPreferences("settings", MODE_PRIVATE))) {
+            pixelShiftHandler.postDelayed(pixelShiftRunnable, 60_000L)
+        }
     }
 
 
@@ -208,6 +209,7 @@ class StatusBarService : Service() {
     }
 
     private val appearanceListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == null || key == BurnInProtection.ENABLED) updatePixelShifting()
         if (key == null || key.startsWith("indicator_") || key == "battery_percentage") refreshAppearance()
     }
 
