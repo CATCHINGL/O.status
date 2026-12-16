@@ -71,6 +71,7 @@
     <string name="battery_number">배터리 숫자</string>
     <string name="battery_track">배터리 배경 곡선</string>
     <string name="cellular_signal">모바일 신호</string>
+    <string name="single_sim">싱글 SIM</string>
     <string name="dual_sim">듀얼 SIM</string>
     <string name="mobile_text">모바일 네트워크 문자</string>
     <string name="flight_mode">비행기 모드</string>

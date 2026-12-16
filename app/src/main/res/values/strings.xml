@@ -82,6 +82,7 @@
     <string name="battery_number">Battery number</string>
     <string name="battery_track">Battery track</string>
     <string name="cellular_signal">Cellular signal</string>
+    <string name="single_sim">Single SIM</string>
     <string name="dual_sim">Dual SIM</string>
     <string name="mobile_text">Mobile network label</string>
     <string name="flight_mode">Flight mode</string>

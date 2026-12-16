@@ -230,7 +230,11 @@ class AppearanceActivity : SettingsPageActivity() {
                 if (index > 0) marginStart = dp(8)
             })
         }
-        val selector = Segments(PreviewScene.entries, scene, { getString(it.label) }) { selected ->
+        val painter = IndicatorPainter()
+        val selector = Segments(
+            PreviewScene.entries, scene, { getString(it.label) },
+            icon = { painter.signalIcon(it.sample(settings, false, dark), dp(22)) }
+        ) { selected ->
             scene = selected
             updateSamples()
         }

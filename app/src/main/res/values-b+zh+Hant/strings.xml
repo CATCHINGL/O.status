@@ -71,6 +71,7 @@
     <string name="battery_number">電量數字</string>
     <string name="battery_track">電量底軌</string>
     <string name="cellular_signal">行動訊號</string>
+    <string name="single_sim">單卡</string>
     <string name="dual_sim">雙卡</string>
     <string name="mobile_text">行動網路文字</string>
     <string name="flight_mode">飛航模式</string>

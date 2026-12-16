@@ -26,6 +26,7 @@ internal class IndicatorPainter {
     private val dualWifi = WifiShape(scale = 0.94f, offsetY = -27f + DUAL_DOT_SHIFT / 2f)
 
     private class WifiShape(scale: Float = 1f, offsetY: Float = 0f) {
+        val centerY = 219.625f + offsetY
         val strokeWidth = 21f * scale
         val outer = Path().apply {
             moveTo(171f, 194f)
@@ -122,8 +123,13 @@ internal class IndicatorPainter {
         c.scale(s, s)
         val stroke = outlineWidth / s
         drawBattery(c, appearance, outlineColour, stroke)
-        val center = appearance.center
-        val bottom = appearance.bottom
+        drawConnectivity(c, appearance.center, appearance.bottom, outlineColour, stroke)
+        c.restoreToCount(saved)
+    }
+
+    private fun drawConnectivity(
+        c: Canvas, center: CenterIcon, bottom: BottomIcon, outlineColour: Int, stroke: Float
+    ) {
         if (center is CenterIcon.Wifi) {
             val shape = when {
                 bottom is BottomIcon.Airplane -> airplaneWifi
@@ -163,7 +169,42 @@ internal class IndicatorPainter {
             }
             BottomIcon.None -> Unit
         }
-        c.restoreToCount(saved)
+    }
+
+    // Render the same glyph once at button size. The segment supplies its selected/unselected tint.
+    fun signalIcon(sample: IndicatorAppearance, size: Int): Bitmap {
+        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        canvas.translate(size / 2f, size / 2f)
+        fun fit(x: Float, y: Float, width: Float) {
+            val scale = size / width
+            canvas.scale(scale, scale)
+            canvas.translate(-x, -y)
+        }
+        val ink = Color.WHITE
+        val center = when (val icon = sample.center) {
+            is CenterIcon.Wifi -> {
+                fit(237.5f, wifi.centerY, 154f)
+                CenterIcon.Wifi(2, ink, ink)
+            }
+            is CenterIcon.Bars -> {
+                val dual = icon.signal.otherLevel != null
+                val bars = if (dual) BarLayout.DUAL else BarLayout.SINGLE
+                val top = bars.bottomAlone - bars.firstHeight - 3 * BAR_STEP_Y
+                val bottom = bars.bottomAlone + if (dual) SECONDARY_GAP + SECONDARY_HEIGHT else 0f
+                fit(bars.firstX + 1.5f * BAR_STEP_X, (top + bottom) / 2f, 3 * BAR_STEP_X + BAR_WIDTH)
+                CenterIcon.Bars(CellularSignal(4, if (dual) 4 else null, ink, ink))
+            }
+            CenterIcon.None -> {
+                val bounds = RectF()
+                airplane.computeBounds(bounds, true)
+                fit(bounds.centerX(), bounds.centerY(), maxOf(bounds.width(), bounds.height()))
+                CenterIcon.None
+            }
+        }
+        val bottom = if (sample.bottom is BottomIcon.Airplane) BottomIcon.Airplane(ink) else BottomIcon.None
+        drawConnectivity(canvas, center, bottom, Color.TRANSPARENT, 0f)
+        return bitmap
     }
 
     private fun drawBattery(c: Canvas, appearance: IndicatorAppearance, outlineColour: Int, stroke: Float) {
@@ -280,13 +321,13 @@ internal class IndicatorPainter {
                     paint.alpha = Color.alpha(colour) * Color.alpha(outlineColour) / 255
                 } else paint.color = colour
                 if (slot != SignalSlot.DOTS) {
-                    val cx = bars.firstX + 37f * i
+                    val cx = bars.firstX + BAR_STEP_X * i
                     if (secondary) {
-                        val top = mainBottom + 11f
-                        c.drawRoundRect(cx - 10.5f, top, cx + 10.5f, top + 19f, 7f, 7f, paint)
+                        val top = mainBottom + SECONDARY_GAP
+                        c.drawRoundRect(cx - 10.5f, top, cx + 10.5f, top + SECONDARY_HEIGHT, 7f, 7f, paint)
                     } else {
-                        val top = mainBottom - bars.firstHeight - 12f * i
-                        c.drawRoundRect(cx - 11.5f, top, cx + 11.5f, mainBottom, bars.radius, bars.radius, paint)
+                        val top = mainBottom - bars.firstHeight - BAR_STEP_Y * i
+                        c.drawRoundRect(cx - BAR_WIDTH / 2, top, cx + BAR_WIDTH / 2, mainBottom, bars.radius, bars.radius, paint)
                     }
                 } else if (other != null) {
                     val y = (if (secondary) 366f else 322f) + DUAL_DOT_SHIFT
@@ -322,6 +363,11 @@ internal class IndicatorPainter {
     }
 
     private companion object {
+        const val BAR_WIDTH = 23f
+        const val BAR_STEP_X = 37f
+        const val BAR_STEP_Y = 12f
+        const val SECONDARY_GAP = 11f
+        const val SECONDARY_HEIGHT = 19f
         const val DUAL_DOT_SHIFT = 10f
     }
 }

@@ -18,7 +18,7 @@ internal enum class PreviewGround(val label: Int) {
 }
 
 internal enum class PreviewScene(val label: Int) {
-    WIFI(R.string.wifi), MOBILE(R.string.mobile), DUAL_SIM(R.string.dual_sim), AIRPLANE(R.string.flight_mode);
+    WIFI(R.string.wifi), MOBILE(R.string.single_sim), DUAL_SIM(R.string.dual_sim), AIRPLANE(R.string.flight_mode);
 
     fun sample(style: AppearanceSettings, percentage: Boolean, night: Boolean): IndicatorAppearance =
         IndicatorInputs(style, percentage, night).apply {

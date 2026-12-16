@@ -2,9 +2,11 @@ package com.catch7ng.ostatus
 
 import android.content.res.ColorStateList
 import android.content.res.Configuration
+import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.InsetDrawable
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
@@ -92,6 +94,7 @@ abstract class SettingsPageActivity : AppCompatActivity() {
         private val options: List<T>,
         initial: T,
         label: (T) -> String,
+        icon: ((T) -> Bitmap)? = null,
         onSelect: (T) -> Unit
     ) : LinearLayout(this@SettingsPageActivity) {
         var selection = initial
@@ -104,24 +107,32 @@ abstract class SettingsPageActivity : AppCompatActivity() {
             orientation = HORIZONTAL
             gravity = Gravity.CENTER
             minimumHeight = dp(48)
-            setPadding(dp(3), dp(3), dp(3), dp(3))
+            val vertical = if (icon == null) dp(3) else 0
+            setPadding(dp(3), vertical, dp(3), vertical)
             background = GradientDrawable().apply {
                 setColor(if (dark) Color.rgb(44, 44, 46) else Color.rgb(229, 229, 234))
                 cornerRadius = dp(12).toFloat()
             }
             for (option in options) {
-                val button = TextView(context).apply {
+                val button = if (icon != null) ImageButton(context).apply {
+                    scaleType = ImageView.ScaleType.CENTER
+                    setImageBitmap(icon(option))
+                    contentDescription = label(option)
+                    tooltipText = contentDescription
+                    setPadding(0, 0, 0, 0)
+                    minimumHeight = dp(48)
+                } else TextView(context).apply {
                     text = label(option)
                     textSize = 15f
                     gravity = Gravity.CENTER
                     typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                     setPadding(dp(4), dp(4), dp(4), dp(4))
-                    isFocusable = true
-                    setOnClickListener {
-                        if (selection != option) {
-                            selection = option
-                            onSelect(option)
-                        }
+                }
+                button.isFocusable = true
+                button.setOnClickListener {
+                    if (selection != option) {
+                        selection = option
+                        onSelect(option)
                     }
                 }
                 addView(button, LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
@@ -131,12 +142,18 @@ abstract class SettingsPageActivity : AppCompatActivity() {
 
         private fun updateSelection() {
             options.forEachIndexed { index, option ->
-                val button = getChildAt(index) as TextView
+                val button = getChildAt(index)
                 button.isSelected = option == selection
-                button.setTextColor(if (button.isSelected) primary else secondary)
+                val tint = if (button.isSelected) primary else secondary
+                when (button) {
+                    is TextView -> button.setTextColor(tint)
+                    is ImageButton -> button.setColorFilter(tint)
+                }
                 button.background = if (button.isSelected) GradientDrawable().apply {
                     setColor(cardColor)
                     cornerRadius = dp(9).toFloat()
+                }.let { fill ->
+                    if (button is ImageButton) InsetDrawable(fill, 0, dp(3), 0, dp(3)) else fill
                 } else null
             }
         }
