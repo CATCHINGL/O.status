@@ -82,7 +82,6 @@
     <string name="low_battery_colour">Low battery colour</string>
     <string name="power_save_colour">Power saving colour</string>
     <string name="battery_number">Battery number</string>
-    <string name="battery_track">Battery track</string>
     <string name="cellular_signal">Cellular signal</string>
     <string name="single_sim">Single SIM</string>
     <string name="dual_sim">Dual SIM</string>

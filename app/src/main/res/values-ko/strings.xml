@@ -71,7 +71,6 @@
     <string name="low_battery_colour">배터리 부족 시 색상</string>
     <string name="power_save_colour">절전 모드 색상</string>
     <string name="battery_number">배터리 숫자</string>
-    <string name="battery_track">배터리 배경 곡선</string>
     <string name="cellular_signal">모바일 신호</string>
     <string name="single_sim">싱글 SIM</string>
     <string name="dual_sim">듀얼 SIM</string>

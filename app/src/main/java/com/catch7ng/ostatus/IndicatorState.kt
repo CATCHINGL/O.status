@@ -86,7 +86,7 @@ internal class IndicatorInputs(
             IndicatorOutline(colour, style.outlineWidthDp).takeIf { Color.alpha(colour) > 0 }
         } else null
         return IndicatorAppearance(
-            track = custom[ColourPart.TRACK] ?: dim(primary),
+            track = dim(primary),
             batteryPercent = batteryPercent,
             batteryColor = batteryColor,
             batteryTop = batteryTop,

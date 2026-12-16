@@ -21,7 +21,7 @@ internal enum class ColourPart(
     BOLT(R.string.bolt_colour),
     LOW_BATTERY(R.string.low_battery_colour, 0xFFFF3B30.toInt()),
     POWER_SAVE(R.string.power_save_colour, 0xFFFFCC00.toInt()),
-    TRACK(R.string.battery_track), NUMBER(R.string.battery_number),
+    NUMBER(R.string.battery_number),
     SIGNAL(R.string.cellular_signal), WIFI(R.string.wifi),
     MOBILE(R.string.mobile_text), AIRPLANE(R.string.airplane_icon),
     OUTLINE(R.string.outline_colour, resetToDefault = true);

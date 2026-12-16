@@ -258,7 +258,6 @@ class AppearanceActivity : SettingsPageActivity() {
 
     private fun effectiveColour(part: ColourPart): Int = settings.overrides[part] ?: part.defaultColour ?: when (part) {
         ColourPart.OUTLINE -> settings.outlineColour(settings.primary(dark))
-        ColourPart.TRACK -> scene.sample(settings, true, dark).track
         else -> settings.primary(dark)
     }
 
