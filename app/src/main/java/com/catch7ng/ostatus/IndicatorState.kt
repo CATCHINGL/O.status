@@ -53,9 +53,9 @@ internal class IndicatorInputs(
         val wifi = colour(ColourPart.WIFI)
         val lowBattery = batteryPercent <= style.lowBatteryThreshold
         val batteryTop = when {
+            charging && style.chargingIconEnabled -> BatteryTop.Bolt(colour(ColourPart.BOLT))
             batteryPercentageEnabled || (lowBattery && style.lowBatteryPercentageEnabled) ->
                 BatteryTop.Percentage(colour(ColourPart.NUMBER))
-            charging && style.chargingIconEnabled -> BatteryTop.Bolt(colour(ColourPart.BOLT))
             else -> BatteryTop.None
         }
         val batteryColor = when {
