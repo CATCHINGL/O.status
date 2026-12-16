@@ -2,8 +2,13 @@ package com.catch7ng.ostatus
 
 import android.app.Dialog
 import android.os.Bundle
+import android.view.View
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatDialogFragment
+import kotlin.math.roundToInt
 
 class IndicatorColourInfoDialog : AppCompatDialogFragment() {
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog =
@@ -17,6 +22,23 @@ class IndicatorColourInfoDialog : AppCompatDialogFragment() {
         super.onStart()
         (requireDialog() as AlertDialog).applySettingsStyle()
     }
+}
+
+internal fun AlertDialog.Builder.setPreviewContent(
+    message: CharSequence, preview: View, previewHeight: Int = LinearLayout.LayoutParams.WRAP_CONTENT
+): AlertDialog.Builder {
+    val ctx = context
+    fun dp(value: Int) = (value * ctx.resources.displayMetrics.density).roundToInt()
+    val content = LinearLayout(ctx).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(24), dp(12), dp(24), dp(4))
+        addView(TextView(ctx).apply {
+            text = message
+            textSize = 15f
+        })
+        addView(preview, LinearLayout.LayoutParams(-1, previewHeight).apply { topMargin = dp(16) })
+    }
+    return setView(ScrollView(ctx).apply { addView(content) })
 }
 
 // Use the dialog theme for contrast in both day and night mode.

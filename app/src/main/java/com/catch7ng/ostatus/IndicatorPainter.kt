@@ -3,6 +3,13 @@ package com.catch7ng.ostatus
 import android.graphics.*
 import kotlin.math.min
 
+internal fun IndicatorAppearance.outlineWidthPx(size: Int, density: Float) =
+    outline?.let { minOf(it.widthDp * density, size / 4f) } ?: 0f
+
+// The overlay and its preview crops use the same fit when an outline exceeds the canvas margin.
+internal fun indicatorUnitPx(size: Int, outlineWidth: Float) =
+    minOf(size / 436f, (size / 2f - outlineWidth) / 200f)
+
 internal class IndicatorPainter {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         strokeCap = Paint.Cap.ROUND
@@ -113,11 +120,9 @@ internal class IndicatorPainter {
     fun draw(c: Canvas, width: Int, height: Int, appearance: IndicatorAppearance, density: Float) {
         val size = min(width, height)
         if (size <= 0) return
-        val outline = appearance.outline
-        val outlineWidth = outline?.let { minOf(it.widthDp * density, size / 4f) } ?: 0f
-        val outlineColour = outline?.colour ?: Color.TRANSPARENT
-        // Keep the standard scale when the existing margin fits the outline.
-        val s = minOf(size / 436f, (size / 2f - outlineWidth) / 200f)
+        val outlineWidth = appearance.outlineWidthPx(size, density)
+        val outlineColour = appearance.outline?.colour ?: Color.TRANSPARENT
+        val s = indicatorUnitPx(size, outlineWidth)
         val saved = c.save()
         c.translate(width / 2f - 237f * s, height / 2f - 211f * s)
         c.scale(s, s)

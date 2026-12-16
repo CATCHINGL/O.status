@@ -10,7 +10,8 @@ import java.text.NumberFormat
 class AppearanceActivity : SettingsPageActivity() {
     override val pageTitle = R.string.indicator_appearance
     private val prefs by lazy { getSharedPreferences("settings", MODE_PRIVATE) }
-    private lateinit var settings: AppearanceSettings
+    internal lateinit var settings: AppearanceSettings
+        private set
     private lateinit var autoSwitch: OStatusSwitch
     private lateinit var batterySwitch: OStatusSwitch
     private lateinit var lowBatterySwitch: OStatusSwitch
@@ -26,8 +27,7 @@ class AppearanceActivity : SettingsPageActivity() {
     private lateinit var outlineControls: ExpandableSetting
     private val choices = mutableMapOf<BaseStyle, RadioButton>()
     private val colourValues = mutableMapOf<ColourPart, TextView>()
-    private lateinit var previewStrip: LinearLayout
-    private val samples = mutableListOf<IndicatorSample>()
+    private val previews = mutableListOf<IndicatorPreviewTile>()
     private var scene = PreviewScene.WIFI
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -60,7 +60,7 @@ class AppearanceActivity : SettingsPageActivity() {
         settings = AppearanceSettings.load(this)
         choices.clear()
         colourValues.clear()
-        samples.clear()
+        previews.clear()
         addSectionTitle(stickyHeader, R.string.appearance_preview)
         addPreviews(stickyHeader)
 
@@ -207,7 +207,7 @@ class AppearanceActivity : SettingsPageActivity() {
     }
 
     private fun addPreviews(content: LinearLayout) {
-        previewStrip = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val previewStrip = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         content.addView(HorizontalScrollView(this).apply {
             isFillViewport = true
             isHorizontalScrollBarEnabled = false
@@ -219,13 +219,8 @@ class AppearanceActivity : SettingsPageActivity() {
             listOf(PreviewGround.LIGHT, PreviewGround.CHECKS, PreviewGround.DARK)
         }
         for ((index, ground) in grounds.withIndex()) {
-            val sample = sampleDrawable(ground, separator)
-            samples += sample
-            val tile = View(this).apply {
-                background = sample
-                contentDescription = getString(R.string.preview_background, getString(ground.label))
-                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
-            }
+            val tile = IndicatorPreviewTile(this, ground, separator)
+            previews += tile
             previewStrip.addView(tile, LinearLayout.LayoutParams(dp(76), dp(72), 1f).apply {
                 if (index > 0) marginStart = dp(8)
             })
@@ -289,18 +284,24 @@ class AppearanceActivity : SettingsPageActivity() {
         updateSamples()
     }
 
+    // Dialogs start with the same scene and preferences as the pinned preview.
+    internal fun previewSample(
+        scene: PreviewScene? = null, configure: IndicatorInputs.() -> Unit = {}
+    ) = (scene ?: this.scene).sample(settings, prefs.getBoolean("battery_percentage", false), dark, configure)
+
+    internal val indicatorSize get() = indicatorSizePx(prefs, resources.displayMetrics.density)
+
     private fun updateSamples() {
-        val appearance = scene.sample(settings, prefs.getBoolean("battery_percentage", false), dark)
-        val size = indicatorSizePx(prefs, resources.displayMetrics.density)
-        for ((index, sample) in samples.withIndex()) {
-            val tile = previewStrip.getChildAt(index)
+        val appearance = previewSample()
+        val size = indicatorSize
+        for (tile in previews) {
             val width = maxOf(dp(76), size)
             val height = maxOf(dp(72), size)
             if (tile.layoutParams.width != width || tile.layoutParams.height != height) {
                 tile.layoutParams = tile.layoutParams.apply { this.width = width; this.height = height }
             }
-            sample.indicatorSize = size
-            sample.appearance = appearance
+            tile.sample.indicatorSize = size
+            tile.sample.appearance = appearance
         }
     }
 
