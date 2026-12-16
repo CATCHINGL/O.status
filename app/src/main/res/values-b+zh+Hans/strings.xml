@@ -67,19 +67,19 @@
     <string name="primary_colour">主色</string>
     <string name="battery_arc">电量弧线</string>
     <string name="charging_colour">充电颜色</string>
-    <string name="bolt_colour">闪电颜色</string>
+    <string name="bolt_colour">闪电图标颜色</string>
     <string name="low_battery_colour">低电量颜色</string>
     <string name="power_save_colour">省电模式颜色</string>
     <string name="battery_number">电量数字</string>
     <string name="cellular_signal">蜂窝信号</string>
     <string name="single_sim">单卡</string>
     <string name="dual_sim">双卡</string>
-    <string name="mobile_text">移动网络文字</string>
+    <string name="mobile_text">网络标识</string>
     <string name="flight_mode">飞行模式</string>
     <string name="airplane_icon">飞行模式图标</string>
     <string name="section_layout">布局</string>
-    <string name="inherit_colour">继承主色</string>
-    <string name="invalid_colour">请输入 6 或 8 位十六进制颜色，例如 #808080。</string>
+    <string name="inherit_colour">跟随主色</string>
+    <string name="invalid_colour">请输入 6 位或 8 位十六进制颜色代码，例如 #808080。</string>
     <string name="checkerboard">棋盘格</string>
     <string name="position_offset">偏移</string>
     <string name="position_offset_help">关于防烧屏</string>
@@ -112,4 +112,17 @@
     <string name="allowed_permissions">已允许权限</string>
     <string name="no_allowed_permissions">还没有已允许的权限。</string>
     <string name="preview_background">%1$s背景预览</string>
+
+    <string name="colour_help">关于%1$s</string>
+    <string name="primary_colour_explanation">主色决定指示器的整体配色。颜色旁的 <annotation icon="inherit">链环图标</annotation> 表示“跟随主色”，更改主色时，这些颜色会一起更新。</string>
+    <string name="arc_colour_explanation">电量弧线亮起部分的常规颜色。</string>
+    <string name="charging_colour_explanation">充电时电量弧线的颜色。</string>
+    <string name="bolt_colour_explanation">充电时，指示器顶部闪电图标的颜色。</string>
+    <string name="low_battery_colour_explanation">电量为 %1$s 或更低时，电量弧线使用此颜色。</string>
+    <string name="power_save_colour_explanation">开启“省电模式变色”后，电量弧线在省电模式下会使用此颜色。</string>
+    <string name="number_colour_explanation">指示器顶部电量数字的颜色。</string>
+    <string name="mobile_colour_explanation">指示器底部 4G/5G 标识的颜色。</string>
+    <string name="airplane_colour_explanation">开启飞行模式后，指示器底部飞机图标的颜色。</string>
+    <string name="signal_colour_explanation">蜂窝信号条和圆点亮起时的颜色。</string>
+    <string name="wifi_colour_explanation">Wi-Fi 图标亮起部分的颜色。</string>
 </resources>

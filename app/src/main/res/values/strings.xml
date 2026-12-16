@@ -85,12 +85,12 @@
     <string name="cellular_signal">Cellular signal</string>
     <string name="single_sim">Single SIM</string>
     <string name="dual_sim">Dual SIM</string>
-    <string name="mobile_text">Mobile network label</string>
+    <string name="mobile_text">Network label</string>
     <string name="flight_mode">Flight mode</string>
     <string name="airplane_icon">Aeroplane</string>
     <string name="section_layout">LAYOUT</string>
-    <string name="inherit_colour">Inherit</string>
-    <string name="invalid_colour">Enter 6 or 8 hex digits, for example #808080.</string>
+    <string name="inherit_colour">Use primary colour</string>
+    <string name="invalid_colour">Enter a 6- or 8-digit hex colour code, such as #808080.</string>
     <string name="checkerboard">Checkerboard</string>
     <string name="position_offset">OFFSET</string>
     <string name="position_offset_help">About burn-in protection</string>
@@ -123,5 +123,18 @@
     <string name="allowed_permissions">Allowed permissions</string>
     <string name="no_allowed_permissions">No permissions have been allowed yet.</string>
     <string name="preview_background">Preview on %1$s</string>
+
+    <string name="colour_help">%1$s information</string>
+    <string name="primary_colour_explanation">This is the main colour of the indicator. Colours marked with the <annotation icon="inherit">link icon</annotation> change whenever you change the primary colour. The battery arc uses a translucent version of the primary colour for its background.</string>
+    <string name="arc_colour_explanation">The usual colour of the filled part of the battery arc. Charging, power saving mode and low battery each have their own colour.</string>
+    <string name="charging_colour_explanation">The colour of the battery arc while charging. It takes priority over the power saving and low battery colours.</string>
+    <string name="bolt_colour_explanation">The colour of the lightning bolt at the top of the indicator while charging.</string>
+    <string name="low_battery_colour_explanation">The battery arc uses this colour at %1$s or below. The charging and power saving colours take priority.</string>
+    <string name="power_save_colour_explanation">The colour of the battery arc in power saving mode when colour changes are enabled. The charging colour takes priority.</string>
+    <string name="number_colour_explanation">The colour of the battery percentage at the top of the indicator, including when the battery is low.</string>
+    <string name="mobile_colour_explanation">The colour of the 4G or 5G label at the bottom of the indicator when you’re using mobile data without Wi-Fi.</string>
+    <string name="airplane_colour_explanation">The colour of the plane icon at the bottom of the indicator when flight mode is on.</string>
+    <string name="signal_colour_explanation">The colour of the active mobile signal bars and dots. The others use a more transparent version of the same colour.</string>
+    <string name="wifi_colour_explanation">The colour of the active parts of the Wi-Fi icon. The remaining arcs use a more transparent version of the same colour.</string>
     <string name="language_english_label" translatable="false">Language</string>
 </resources>

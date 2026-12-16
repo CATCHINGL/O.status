@@ -32,6 +32,29 @@ internal class SettingsCard(context: Context, colour: Int, dividerColour: Int? =
     }
 }
 
+internal class ColourSwatch(context: Context, secondary: Int) : LinearLayout(context) {
+    private val link = ImageView(context).apply {
+        setImageResource(R.drawable.ic_inherit_colour)
+        setColorFilter(secondary)
+    }
+    private val chip = GradientDrawable().apply {
+        shape = GradientDrawable.OVAL
+        setStroke(dp(1), secondary)
+    }
+
+    init {
+        addView(link, LayoutParams(dp(18), dp(18)).apply { marginEnd = dp(8) })
+        addView(View(context).apply { background = chip }, LayoutParams(dp(18), dp(18)))
+    }
+
+    fun update(colour: Int, inherited: Boolean) {
+        // Reserve the icon's space so changing a colour never reflows the title.
+        link.visibility = if (inherited) VISIBLE else INVISIBLE
+        chip.setColor(colour)
+        contentDescription = if (inherited) context.getString(R.string.inherit_colour) else colourCode(colour)
+    }
+}
+
 internal class SettingsRow(
     context: Context,
     private val title: String,
@@ -64,7 +87,7 @@ internal class SettingsRow(
         addView(heading, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
     }
 
-    // Switches stay beside a wrapping title. Full-width controls get
+    // Switches and swatches stay beside a wrapping title. Full-width controls get
     // their own line; values and navigation rows still adapt to the title width.
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val control = getChildAt(1)
@@ -73,7 +96,7 @@ internal class SettingsRow(
         val reserved = if (control == null) 0 else controlWidth + dp(8)
         val padding = paddingLeft + paddingRight
         stacked = when {
-            control == null || control is OStatusSwitch -> false
+            control == null || control is OStatusSwitch || control is ColourSwatch -> false
             control.layoutParams.width == LayoutParams.MATCH_PARENT -> true
             else -> {
                 val titleWidth = Layout.getDesiredWidth(label.text, label.paint) + helpWidth

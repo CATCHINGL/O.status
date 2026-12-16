@@ -74,12 +74,12 @@
     <string name="cellular_signal">모바일 신호</string>
     <string name="single_sim">싱글 SIM</string>
     <string name="dual_sim">듀얼 SIM</string>
-    <string name="mobile_text">모바일 네트워크 문자</string>
+    <string name="mobile_text">네트워크 유형 표시</string>
     <string name="flight_mode">비행기 모드</string>
     <string name="airplane_icon">비행기 아이콘</string>
     <string name="section_layout">배치</string>
     <string name="inherit_colour">기본 색상 따르기</string>
-    <string name="invalid_colour">#808080처럼 6자리 또는 8자리 16진수 색상을 입력하세요.</string>
+    <string name="invalid_colour">#808080과 같이 6자리 또는 8자리 16진수 색상 코드를 입력하세요.</string>
     <string name="checkerboard">체커보드</string>
     <string name="position_offset">위치 오프셋</string>
     <string name="position_offset_help">번인 방지 안내</string>
@@ -112,4 +112,17 @@
     <string name="allowed_permissions">허용된 권한</string>
     <string name="no_allowed_permissions">아직 허용된 권한이 없습니다.</string>
     <string name="preview_background">%1$s 배경 미리보기</string>
+
+    <string name="colour_help">%1$s 안내</string>
+    <string name="primary_colour_explanation">표시기의 기본 색상입니다. 색상 옆에 <annotation icon="inherit">연결 아이콘</annotation>이 표시되면 기본 색상을 바꿀 때 해당 색상도 함께 바뀝니다. 배터리 표시선의 배경에는 기본 색상이 반투명하게 표시됩니다.</string>
+    <string name="arc_colour_explanation">평소에 배터리 잔량을 나타내는 표시선의 색상입니다. 충전 중이거나 절전 모드일 때, 배터리가 부족할 때는 각각 지정한 색상이 적용됩니다.</string>
+    <string name="charging_colour_explanation">충전 중에 배터리 표시선에 적용되는 색상입니다. 절전 모드나 배터리 부족 시의 색상보다 우선 적용됩니다.</string>
+    <string name="bolt_colour_explanation">충전 중에 표시기 상단에 나타나는 번개 아이콘의 색상입니다.</string>
+    <string name="low_battery_colour_explanation">배터리 잔량이 %1$s 이하일 때 표시선에 적용되는 색상입니다. 충전 중 색상과 절전 모드 색상이 우선 적용됩니다.</string>
+    <string name="power_save_colour_explanation">절전 모드에서 색상을 변경하도록 설정하면 배터리 표시선에 이 색상이 적용됩니다. 충전 중에는 충전 색상이 우선 적용됩니다.</string>
+    <string name="number_colour_explanation">표시기 상단에 표시되는 배터리 잔량 숫자의 색상입니다. 배터리가 부족할 때 표시되는 숫자에도 적용됩니다.</string>
+    <string name="mobile_colour_explanation">Wi-Fi에 연결하지 않고 모바일 데이터를 사용할 때 표시기 하단에 표시되는 4G 또는 5G 글자의 색상입니다.</string>
+    <string name="airplane_colour_explanation">비행기 모드를 켰을 때 표시기 하단에 나타나는 비행기 아이콘의 색상입니다.</string>
+    <string name="signal_colour_explanation">모바일 신호 막대와 점에서 켜진 부분의 색상입니다. 꺼진 부분은 같은 색상으로 더 흐리게 표시됩니다.</string>
+    <string name="wifi_colour_explanation">Wi-Fi 아이콘에서 켜진 부분의 색상입니다. 꺼진 부분은 같은 색상으로 더 흐리게 표시됩니다.</string>
 </resources>

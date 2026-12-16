@@ -67,19 +67,19 @@
     <string name="primary_colour">主色</string>
     <string name="battery_arc">電量弧線</string>
     <string name="charging_colour">充電顏色</string>
-    <string name="bolt_colour">閃電顏色</string>
+    <string name="bolt_colour">閃電圖示顏色</string>
     <string name="low_battery_colour">低電量顏色</string>
     <string name="power_save_colour">省電模式顏色</string>
     <string name="battery_number">電量數字</string>
     <string name="cellular_signal">行動訊號</string>
     <string name="single_sim">單卡</string>
     <string name="dual_sim">雙卡</string>
-    <string name="mobile_text">行動網路文字</string>
+    <string name="mobile_text">網路標示</string>
     <string name="flight_mode">飛航模式</string>
     <string name="airplane_icon">飛航模式圖示</string>
     <string name="section_layout">佈局</string>
-    <string name="inherit_colour">繼承主色</string>
-    <string name="invalid_colour">請輸入 6 或 8 位十六進位色碼，例如 #808080。</string>
+    <string name="inherit_colour">跟隨主色</string>
+    <string name="invalid_colour">請輸入 6 位數或 8 位數的十六進位色碼，例如 #808080。</string>
     <string name="checkerboard">棋盤格</string>
     <string name="position_offset">偏移</string>
     <string name="position_offset_help">關於防烙印</string>
@@ -112,4 +112,17 @@
     <string name="allowed_permissions">已允許權限</string>
     <string name="no_allowed_permissions">目前沒有已允許的權限。</string>
     <string name="preview_background">%1$s背景預覽</string>
+
+    <string name="colour_help">關於%1$s</string>
+    <string name="primary_colour_explanation">主色決定指示器的整體配色。色塊旁的 <annotation icon="inherit">鏈結圖示</annotation> 代表「跟隨主色」。變更主色時，這些顏色也會跟著變更。電量弧線的底色會自動採用半透明的主色。</string>
+    <string name="arc_colour_explanation">電量弧線亮起部分的一般顏色。充電、省電模式和低電量各有專用的顏色。</string>
+    <string name="charging_colour_explanation">充電時電量弧線的顏色。充電顏色優先於省電模式和低電量的顏色。</string>
+    <string name="bolt_colour_explanation">充電時，指示器頂端閃電圖示的顏色。</string>
+    <string name="low_battery_colour_explanation">電量降至 %1$s 或更低時，電量弧線會使用這個顏色。充電和省電模式的顏色優先。</string>
+    <string name="power_save_colour_explanation">設定在省電模式下變色後，電量弧線就會使用這個顏色。充電時優先使用充電顏色。</string>
+    <string name="number_colour_explanation">指示器頂端電量數字的顏色。低電量時顯示的數字也會使用這個顏色。</string>
+    <string name="mobile_colour_explanation">未連上 Wi-Fi 且正在使用行動數據時，指示器底部 4G 或 5G 標示的顏色。</string>
+    <string name="airplane_colour_explanation">開啟飛航模式後，指示器底部飛機圖示的顏色。</string>
+    <string name="signal_colour_explanation">行動訊號格和圓點亮起時的顏色。未亮起的部分會自動以相同顏色淡化顯示。</string>
+    <string name="wifi_colour_explanation">Wi-Fi 圖示亮起部分的顏色。未亮起的部分會自動以相同顏色淡化顯示。</string>
 </resources>

@@ -3,6 +3,7 @@ package com.catch7ng.ostatus
 import android.content.Context
 import android.content.SharedPreferences
 import android.graphics.Color
+import androidx.annotation.StringRes
 import androidx.core.graphics.ColorUtils
 
 internal enum class BaseStyle(val label: Int) {
@@ -11,20 +12,23 @@ internal enum class BaseStyle(val label: Int) {
 }
 
 internal enum class ColourPart(
-    val label: Int,
+    @StringRes val label: Int,
+    @StringRes val explanation: Int?,
     val defaultColour: Int? = null,
-    val resetToDefault: Boolean = defaultColour != null
+    val canInherit: Boolean = defaultColour == null
 ) {
-    PRIMARY(R.string.primary_colour, resetToDefault = true),
-    ARC(R.string.battery_arc),
-    CHARGING(R.string.charging_colour, 0xFF34C759.toInt()),
-    BOLT(R.string.bolt_colour),
-    LOW_BATTERY(R.string.low_battery_colour, 0xFFFF3B30.toInt()),
-    POWER_SAVE(R.string.power_save_colour, 0xFFFFCC00.toInt()),
-    NUMBER(R.string.battery_number),
-    SIGNAL(R.string.cellular_signal), WIFI(R.string.wifi),
-    MOBILE(R.string.mobile_text), AIRPLANE(R.string.airplane_icon),
-    OUTLINE(R.string.outline_colour, resetToDefault = true);
+    PRIMARY(R.string.primary_colour, R.string.primary_colour_explanation, canInherit = false),
+    ARC(R.string.battery_arc, R.string.arc_colour_explanation),
+    CHARGING(R.string.charging_colour, R.string.charging_colour_explanation, 0xFF34C759.toInt()),
+    BOLT(R.string.bolt_colour, R.string.bolt_colour_explanation),
+    LOW_BATTERY(R.string.low_battery_colour, R.string.low_battery_colour_explanation, 0xFFFF3B30.toInt()),
+    POWER_SAVE(R.string.power_save_colour, R.string.power_save_colour_explanation, 0xFFFFCC00.toInt()),
+    NUMBER(R.string.battery_number, R.string.number_colour_explanation),
+    SIGNAL(R.string.cellular_signal, R.string.signal_colour_explanation),
+    WIFI(R.string.wifi, R.string.wifi_colour_explanation),
+    MOBILE(R.string.mobile_text, R.string.mobile_colour_explanation),
+    AIRPLANE(R.string.airplane_icon, R.string.airplane_colour_explanation),
+    OUTLINE(R.string.outline_colour, null, canInherit = false);
 
     val key get() = "indicator_colour_$name"
 }

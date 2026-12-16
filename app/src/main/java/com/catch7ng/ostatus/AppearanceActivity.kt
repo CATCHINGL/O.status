@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.util.TypedValue
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewGroup
 import android.widget.*
 
 class AppearanceActivity : SettingsPageActivity() {
@@ -24,7 +25,7 @@ class AppearanceActivity : SettingsPageActivity() {
     private lateinit var presetChoices: ExpandableSetting
     private lateinit var outlineControls: ExpandableSetting
     private val choices = mutableMapOf<BaseStyle, RadioButton>()
-    private val colourValues = mutableMapOf<ColourPart, TextView>()
+    private val colourValues = mutableMapOf<ColourPart, ColourSwatch>()
     private val previews = mutableListOf<IndicatorPreviewTile>()
     private var scene = PreviewScene.WIFI
 
@@ -210,10 +211,19 @@ class AppearanceActivity : SettingsPageActivity() {
     }
 
     private fun addColourRow(parent: LinearLayout, part: ColourPart) {
-        val line = row(parent, part.label)
-        val value = text(13, secondary)
+        val title = getString(part.label)
+        val help = part.explanation?.let {
+            helpButton(R.string.colour_help, title) {
+                if (supportFragmentManager.findFragmentByTag("colour_help") == null) {
+                    ColourPartInfoDialog.create(part).showNow(supportFragmentManager, "colour_help")
+                }
+            }
+        }
+        val line = SettingsRow(this, title, primary, titleAction = help)
+        parent.addView(line)
+        val value = ColourSwatch(this, secondary)
         colourValues[part] = value
-        line.addValue(value)
+        line.addView(value, ViewGroup.LayoutParams(-2, -2))
         clickable(line) {
             IndicatorColourEditor.create(part, effectiveColour(part)).show(supportFragmentManager, "edit_colour")
         }
@@ -281,14 +291,9 @@ class AppearanceActivity : SettingsPageActivity() {
         presetChoices.setExpanded(!isCustom)
         customColours.setExpanded(isCustom)
         outlineControls.setExpanded(settings.outlineEnabled)
-        for ((part, label) in colourValues) {
+        for ((part, swatch) in colourValues) {
             if (part != ColourPart.OUTLINE && !isCustom) continue
-            val colour = effectiveColour(part)
-            label.text = if (part.resetToDefault || settings.overrides.containsKey(part))
-                colourCode(colour) else getString(R.string.inherit_colour)
-            val chip = rounded(colour, 9).apply { setStroke(dp(1), secondary); setBounds(0, 0, dp(18), dp(18)) }
-            label.setCompoundDrawablesRelative(chip, null, null, null)
-            label.compoundDrawablePadding = dp(8)
+            swatch.update(effectiveColour(part), part.canInherit && part !in settings.overrides)
         }
         updateSamples()
     }
@@ -314,7 +319,6 @@ class AppearanceActivity : SettingsPageActivity() {
         }
     }
 
-    private fun text(size: Int, colour: Int) = TextView(this).apply { textSize = size.toFloat(); setTextColor(colour) }
     private fun rounded(colour: Int, radius: Int) = android.graphics.drawable.GradientDrawable().apply { setColor(colour); cornerRadius = dp(radius).toFloat() }
     private fun card(parent: LinearLayout) = SettingsCard(this, cardColor, separator).also {
         parent.addView(it)

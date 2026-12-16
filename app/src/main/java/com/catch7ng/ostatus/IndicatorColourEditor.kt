@@ -81,8 +81,8 @@ class IndicatorColourEditor : AppCompatDialogFragment() {
         return builder.setTitle(part.label).setView(holder)
             .setPositiveButton(android.R.string.ok, null)
             .setNegativeButton(android.R.string.cancel, null)
-            .setNeutralButton(if (part.resetToDefault)
-                R.string.reset_to_default else R.string.inherit_colour) { _, _ ->
+            .setNeutralButton(if (part.canInherit)
+                R.string.inherit_colour else R.string.reset_to_default) { _, _ ->
                 (requireActivity() as AppearanceActivity).saveColour(part, null)
             }.create()
     }
@@ -91,6 +91,14 @@ class IndicatorColourEditor : AppCompatDialogFragment() {
         super.onStart()
         val alert = requireDialog() as AlertDialog
         alert.applySettingsStyle()
+        if (part.canInherit) {
+            alert.getButton(AlertDialog.BUTTON_NEUTRAL).apply {
+                val link = context.getDrawable(R.drawable.ic_inherit_colour)?.mutate()
+                link?.setTint(currentTextColor)
+                setCompoundDrawablesRelativeWithIntrinsicBounds(link, null, null, null)
+                compoundDrawablePadding = (4 * resources.displayMetrics.density).toInt()
+            }
+        }
         alert.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             val hex = input.text.toString().trim().removePrefix("#")
             if (!hex.matches(Regex("(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})"))) {
