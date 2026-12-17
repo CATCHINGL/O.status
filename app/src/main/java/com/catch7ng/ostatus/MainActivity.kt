@@ -79,7 +79,7 @@ class MainActivity : SettingsPageActivity() {
             setText(R.string.language_english_label)
             textSize = 13f
             setTextColor(secondary)
-        }
+        }.takeUnless { it.text.toString() == getString(R.string.language) }
         appearance.addView(navigationRow(R.string.language, LanguageActivity::class.java, languageLabel))
         content.addView(appearance)
 
