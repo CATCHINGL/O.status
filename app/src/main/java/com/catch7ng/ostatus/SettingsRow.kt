@@ -82,7 +82,7 @@ internal class SettingsRow(
             labels.setPaddingRelative(0, dp(6), 0, dp(6))
             addView(labels, LinearLayout.LayoutParams(-2, -2, 1f))
             titleAction.scaleType = ImageView.ScaleType.MATRIX
-            addView(titleAction, LinearLayout.LayoutParams(helpWidth, helpWidth).apply { gravity = Gravity.BOTTOM })
+            addView(titleAction, LinearLayout.LayoutParams(helpWidth, helpWidth))
         }
         addView(heading, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
     }
@@ -135,27 +135,37 @@ internal class SettingsRow(
         control.layout(end, controlY, end + control.measuredWidth, controlY + control.measuredHeight)
     }
 
-    // Align the visible circle with the last line without moving the 48dp touch target.
+    // Keep the 48dp target beside the widest line, ignoring unused width and trailing spaces.
     private fun alignHelpIcon(button: ImageButton) {
         val layout = label.layout ?: return
-        val line = layout.lineCount - 1
-        val start = layout.getLineStart(line)
-        val end = layout.getLineEnd(line)
-        val baseline = label.getLineBounds(line, null)
+        val icon = button.drawable
+        val x = (button.width - button.paddingLeft - button.paddingRight - icon.intrinsicWidth) / 2f
+        val y = if (layout.lineCount > 1) {
+            val widest = (0 until layout.lineCount).maxOf { layout.getLineMax(it) }.roundToInt()
+            val available = heading.width - button.width
+            val inset = minOf(widest, available)
+            val left = if (layoutDirection == LAYOUT_DIRECTION_RTL) available - inset else inset
+            button.offsetLeftAndRight(left - button.left)
+            (button.height - button.paddingTop - button.paddingBottom - icon.intrinsicHeight) / 2f
+        } else {
+            // The 16dp vector has a 1dp inset below the stroke.
+            (labelBaselineIn(button) - icon.intrinsicHeight + dp(1)).toFloat()
+        }
+        button.imageMatrix = Matrix().apply { setTranslate(x, y) }
+    }
+
+    private fun labelBaselineIn(button: ImageButton): Int {
+        val baseline = label.baseline
         val bounds = Rect(0, baseline, 0, baseline)
         offsetDescendantRectToMyCoords(label, bounds)
         val baselineInButton = bounds.bottom - heading.top - button.top
         // CJK glyphs extend below the alphabetic baseline. Latin descenders must not shift the icon.
         val text = label.text
-        val extra = if ((start until end).any { text[it].category == CharCategory.OTHER_LETTER }) {
-            label.paint.getTextBounds(text, start, end, bounds)
+        val extra = if (text.any { it.category == CharCategory.OTHER_LETTER }) {
+            label.paint.getTextBounds(text, 0, text.length, bounds)
             bounds.bottom
         } else 0
-        val icon = button.drawable
-        val x = (button.width - button.paddingLeft - button.paddingRight - icon.intrinsicWidth) / 2f
-        // The 16dp vector has a 1dp inset below the stroke.
-        val y = baselineInButton + extra - icon.intrinsicHeight + dp(1)
-        button.imageMatrix = Matrix().apply { setTranslate(x, y.toFloat()) }
+        return baselineInButton + extra
     }
 
     fun addValue(value: TextView) {
