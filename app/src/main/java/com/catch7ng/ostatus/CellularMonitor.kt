@@ -23,6 +23,10 @@ internal class CellularMonitor(private val context: Context, private val onChang
     private var defaultId = SubscriptionManager.INVALID_SUBSCRIPTION_ID
     private var running = false
 
+    val needsRefresh: Boolean
+        get() = running && (subscriptionListener == null ||
+            (dataCallback == null && legacyDataListener == null) || lines.values.any { it.needsRefresh })
+
     fun update(inputs: IndicatorInputs) {
         val permitted = ContextCompat.checkSelfPermission(context, Manifest.permission.READ_PHONE_STATE) ==
             PackageManager.PERMISSION_GRANTED
@@ -30,7 +34,7 @@ internal class CellularMonitor(private val context: Context, private val onChang
             stop()
         } else {
             if (!running) start()
-            // Some devices reject listener registration. Use the existing refresh cycle there.
+            // Only fall back to snapshots for the callbacks the device rejected.
             if (subscriptionListener == null) refreshLines()
             else if (dataCallback == null && legacyDataListener == null) refreshDataIds()
         }

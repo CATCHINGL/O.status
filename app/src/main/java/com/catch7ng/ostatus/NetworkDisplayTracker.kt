@@ -22,6 +22,9 @@ class NetworkDisplayTracker(
     private var legacyListener: PhoneStateListener? = null
     private var signalLevel: Int? = null
 
+    internal val needsRefresh: Boolean
+        get() = callback31 == null && legacyListener == null
+
     // Fall back to the modem snapshot until a callback arrives, or if registration failed.
     fun level(): Int = signalLevel ?: try {
         tm.signalStrength?.level?.coerceIn(0, 4) ?: 0
@@ -55,9 +58,14 @@ class NetworkDisplayTracker(
                 }
             } else DisplayCallback()
             callback31 = cb
-            try { tm.registerTelephonyCallback(executor, cb) } catch (_: Exception) {}
+            try { tm.registerTelephonyCallback(executor, cb) } catch (_: Exception) { callback31 = null }
         } else if (Build.VERSION.SDK_INT >= 30 || trackSignal) {
             open class SignalListener : PhoneStateListener() {
+                override fun onDataConnectionStateChanged(state: Int, networkType: Int) {
+                    // Android 10 has no DisplayInfoListener. Re-read dataNetworkType on changes.
+                    if (legacyListener === this) onChanged()
+                }
+
                 override fun onSignalStrengthsChanged(signal: SignalStrength?) {
                     if (legacyListener === this) updateSignal(signal)
                 }
@@ -72,7 +80,8 @@ class NetworkDisplayTracker(
             legacyListener = listener
             var events = if (trackSignal) PhoneStateListener.LISTEN_SIGNAL_STRENGTHS else 0
             if (Build.VERSION.SDK_INT >= 30) events = events or PhoneStateListener.LISTEN_DISPLAY_INFO_CHANGED
-            try { tm.listen(listener, events) } catch (_: Exception) {}
+            else events = events or PhoneStateListener.LISTEN_DATA_CONNECTION_STATE
+            try { tm.listen(listener, events) } catch (_: Exception) { legacyListener = null }
         }
     }
 

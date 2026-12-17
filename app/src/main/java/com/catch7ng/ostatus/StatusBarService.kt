@@ -21,6 +21,7 @@ class StatusBarService : Service() {
     private var isLeftSide = false
     private var autoHideInFullScreen = true
     private var hiddenForFullScreen = false
+    private var interactive = false
     private var shizukuAppearanceManager: ShizukuAppearanceManager? = null
 
     // Burn-in protection: move the overlay by a tiny, temporary offset over time.
@@ -140,7 +141,11 @@ class StatusBarService : Service() {
         pixelShiftXPx = 0
         pixelShiftYPx = 0
         applyTemporaryPosition()
-        if (OverlayPositionPreview.active.value == true) return
+        schedulePixelShift()
+    }
+
+    private fun schedulePixelShift() {
+        if (!interactive || OverlayPositionPreview.active.value == true) return
         if (BurnInProtection.isEnabled(getSharedPreferences("settings", MODE_PRIVATE))) {
             pixelShiftHandler.postDelayed(pixelShiftRunnable, 60_000L)
         }
@@ -196,15 +201,22 @@ class StatusBarService : Service() {
     }
 
 
-    private val batteryRx = object : BroadcastReceiver() {
-        override fun onReceive(c: Context, i: Intent) {
-            if (!::v.isInitialized) return
-            val level = i.getIntExtra(BatteryManager.EXTRA_LEVEL, 0)
-            val scale = i.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
-            val status = i.getIntExtra(BatteryManager.EXTRA_STATUS, BatteryManager.BATTERY_STATUS_UNKNOWN)
-            val plugged = i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0
-            val percent = if (scale > 0) (level * 100 / scale).coerceIn(0, 100) else 0
-            v.setBattery(percent, plugged && status == BatteryManager.BATTERY_STATUS_CHARGING)
+    private lateinit var screen: InteractiveStateMonitor
+
+    private fun setInteractive(awake: Boolean) {
+        if (awake == interactive) return
+        interactive = awake
+        shizukuAppearanceManager?.setInteractive(awake)
+        if (awake) {
+            v.start()
+            refreshDndAvoidance(getSharedPreferences("settings", MODE_PRIVATE), resources.displayMetrics.density)
+            applyTemporaryPosition()
+            schedulePixelShift()
+            updateFullScreenVisibility()
+        } else {
+            v.pause()
+            unregisterDndReceiverIfNeeded()
+            pixelShiftHandler.removeCallbacks(pixelShiftRunnable)
         }
     }
 
@@ -222,7 +234,7 @@ class StatusBarService : Service() {
         if (settings.automatic && shizukuAppearanceManager == null) {
             shizukuAppearanceManager = ShizukuAppearanceManager(this) { black ->
                 v.setShizukuAutoBlack(black)
-            }.also { it.start() }
+            }.also { it.start(interactive) }
         } else if (!settings.automatic) {
             shizukuAppearanceManager?.stop()
             shizukuAppearanceManager = null
@@ -246,7 +258,7 @@ class StatusBarService : Service() {
     private fun refreshDndAvoidance(prefs: SharedPreferences, density: Float) {
         dndShiftPx = (DndAvoidance.distance(prefs) * density).toInt()
         // Only watch DND while the user enables avoidance for the right-side overlay.
-        val useAvoidance = DndAvoidance.isEnabled(prefs) && !isLeftSide
+        val useAvoidance = interactive && DndAvoidance.isEnabled(prefs) && !isLeftSide
         if (useAvoidance) registerDndReceiverIfNeeded() else unregisterDndReceiverIfNeeded()
         lastDndOn = useAvoidance && isDndOn()
     }
@@ -296,10 +308,10 @@ class StatusBarService : Service() {
         updatePositionParams()
         wm.addView(v,lp)
         overlayAttached = true
-        registerReceiver(batteryRx,IntentFilter(Intent.ACTION_BATTERY_CHANGED))
         OverlayPositionPreview.active.observeForever(positionPreviewObserver)
         startFullScreenWatcher()
-        v.start()
+        screen = InteractiveStateMonitor(this, ::setInteractive)
+        screen.start()
     }
 
     private var notificationLanguageTags: String? = null
@@ -326,7 +338,10 @@ class StatusBarService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (::screen.isInitialized) screen.sync()
         refreshAppearance()
+        // The settings activity starts the service again after a phone permission grant.
+        if (interactive) v.refreshCellular()
         if (::v.isInitialized) updateForegroundNotification()
         refreshLayoutFromPrefs()
         ensureOverlayAttached()
@@ -346,7 +361,7 @@ class StatusBarService : Service() {
     }
     override fun onDestroy() {
         getSharedPreferences("settings", MODE_PRIVATE).unregisterOnSharedPreferenceChangeListener(appearanceListener)
-        try{unregisterReceiver(batteryRx)}catch(_:Exception){}
+        if (::screen.isInitialized) screen.stop()
         unregisterDndReceiverIfNeeded()
         OverlayPositionPreview.active.removeObserver(positionPreviewObserver)
         pixelShiftHandler.removeCallbacks(pixelShiftRunnable)

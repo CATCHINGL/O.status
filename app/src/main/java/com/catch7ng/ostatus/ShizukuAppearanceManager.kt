@@ -12,12 +12,13 @@ import rikka.shizuku.Shizuku
 class ShizukuAppearanceManager(private val context: Context, private val onColour: (Boolean?) -> Unit) {
     private val main = Handler(Looper.getMainLooper())
     private var active = false
+    private var interactive = false
     private var binding = false
     private var monitor: IAppearanceCallback? = null
     private var remote: IShizukuAppearanceService? = null
     private var retryMs = 1000L
     private val retry = Runnable {
-        if (active && isAuthorized()) {
+        if (active && interactive && isAuthorized()) {
             if (remote == null) bindIfReady() else startMonitor()
         }
     }
@@ -25,6 +26,7 @@ class ShizukuAppearanceManager(private val context: Context, private val onColou
         .tag("appearance").processNameSuffix("appearance").version(2).daemon(false).debuggable(false)
 
     private fun startMonitor() {
+        if (!interactive || monitor != null) return
         val service = remote ?: return
         val callback = object : IAppearanceCallback.Stub() {
             override fun onColourChanged(black: Boolean) {
@@ -58,7 +60,7 @@ class ShizukuAppearanceManager(private val context: Context, private val onColou
         remote = null
         monitor = null
         binding = false
-        if (active) {
+        if (active && interactive) {
             onColour(null)
             if (isAuthorized()) scheduleRetry()
         }
@@ -81,21 +83,38 @@ class ShizukuAppearanceManager(private val context: Context, private val onColou
     }
 
     private fun bindIfReady() {
-        if (!active || binding || !isAuthorized()) return
+        if (!active || !interactive || binding || !isAuthorized()) return
         binding = true
         try { Shizuku.bindUserService(args, connection) } catch (_: Exception) { disconnected() }
     }
 
-    fun start() {
+    fun start(interactive: Boolean) {
         active = true
         Shizuku.addBinderReceivedListener(binderReceived)
         Shizuku.addBinderDeadListener(binderDead)
         Shizuku.addRequestPermissionResultListener(permissionResult)
-        bindIfReady()
+        setInteractive(interactive)
+    }
+
+    fun setInteractive(value: Boolean) {
+        if (interactive == value) return
+        interactive = value
+        if (!value) {
+            // Keep the binding, but stop the log reader, focus checks and reconnect timer.
+            main.removeCallbacks(retry)
+            monitor = null
+            try { remote?.stopMonitor() } catch (_: Exception) { }
+        } else if (remote != null) {
+            startMonitor()
+        } else {
+            onColour(null)
+            bindIfReady()
+        }
     }
 
     fun stop() {
         active = false
+        interactive = false
         Shizuku.removeBinderReceivedListener(binderReceived)
         Shizuku.removeBinderDeadListener(binderDead)
         Shizuku.removeRequestPermissionResultListener(permissionResult)

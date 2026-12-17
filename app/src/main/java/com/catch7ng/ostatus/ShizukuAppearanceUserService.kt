@@ -121,7 +121,8 @@ class ShizukuAppearanceUserService : IShizukuAppearanceService.Stub() {
                 (pendingWindow == window || (lastColour != null && lastColourWindow == window))) return
             cancelPending()
             lastColourWindow = window
-            if (black == lastColour) return
+            // A failed initial snapshot must clear a colour retained from before sleep.
+            if (black == lastColour && black != null) return
             lastColour = black
             lastCommitAt = System.currentTimeMillis()
             try {
