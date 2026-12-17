@@ -70,6 +70,7 @@ class BehaviorInfoDialog : AppCompatDialogFragment() {
                 bottomMargin = host.dp(6)
             })
             val tile = IndicatorPreviewTile(ctx, PreviewGround.CHECKS, host.separator, frame, host.indicatorSize)
+            tile.sample.widgetBackground = host.previewBackground
             tile.sample.appearance = sample
             card.addView(tile, LinearLayout.LayoutParams(-1, -2))
             comparison.addView(card, LinearLayout.LayoutParams(0, -1, 1f).apply {

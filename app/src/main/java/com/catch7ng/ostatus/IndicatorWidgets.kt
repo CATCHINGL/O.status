@@ -11,8 +11,9 @@ import android.os.Bundle
 import android.widget.RemoteViews
 import kotlin.math.roundToInt
 
-/** Fit the image to the host rectangle, then scale the indicator within that transparent image. */
+/** Fit the image to the host rectangle, then scale only the indicator inside it. */
 internal object WidgetSize {
+    const val DEFAULT_SIDE_DP = 64
     const val SCALE = "widget_scale_percent"
     val range = 25..100
 
@@ -24,7 +25,7 @@ internal object WidgetSize {
             options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT))
         val landscape = minOf(options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH),
             options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT))
-        val dp = maxOf(portrait, landscape).takeIf { it > 0 } ?: 64
+        val dp = maxOf(portrait, landscape).takeIf { it > 0 } ?: DEFAULT_SIDE_DP
         // Bound the bitmap even if the host lets a 1x1 widget grow to the full screen.
         return (dp * context.resources.displayMetrics.density).roundToInt().coerceIn(1, 384)
     }
@@ -38,6 +39,8 @@ internal class IndicatorWidgets private constructor(private val context: Context
     private val painter = IndicatorPainter()
     private val widgets = mutableMapOf<Int, Instance>()
     private var interactive = false
+    private val night get() = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+        Configuration.UI_MODE_NIGHT_YES
 
     private inner class Instance(id: Int) {
         private val prefs = AppearancePreferences.widget(context, id)
@@ -45,6 +48,7 @@ internal class IndicatorWidgets private constructor(private val context: Context
         val percentage = prefs.getBoolean("battery_percentage", false)
         val side = WidgetSize.sidePx(context, manager.getAppWidgetOptions(id))
         val size = WidgetSize.iconPx(side, prefs)
+        val background = WidgetBackground.resolve(prefs, night, side)
         val density = context.resources.displayMetrics.density
         var displayed: IndicatorAppearance? = null
     }
@@ -56,17 +60,16 @@ internal class IndicatorWidgets private constructor(private val context: Context
     }
 
     private fun publish() {
-        val resources = context.resources
-        val night = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
-            Configuration.UI_MODE_NIGHT_YES
+        val nightMode = night
         for ((id, widget) in widgets) {
-            val appearance = monitor.readings.appearance(widget.settings, widget.percentage, night)
+            val appearance = monitor.readings.appearance(widget.settings, widget.percentage, nightMode)
             if (widget.displayed == appearance) continue
             val side = widget.side
             val bitmap = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bitmap)
             val inset = (side - widget.size) / 2f
             canvas.translate(inset, inset)
+            widget.background?.draw(canvas, widget.size)
             painter.draw(canvas, widget.size, widget.size, appearance, widget.density)
             val views = RemoteViews(context.packageName, R.layout.indicator_widget)
             views.setImageViewBitmap(R.id.widget_indicator, bitmap)
@@ -84,7 +87,8 @@ internal class IndicatorWidgets private constructor(private val context: Context
         for (id in ids) {
             val old = widgets[id]
             val next = Instance(id)
-            if (old != null && old.side == next.side && old.size == next.size && old.density == next.density) {
+            if (old != null && old.side == next.side && old.size == next.size &&
+                old.density == next.density && old.background == next.background) {
                 next.displayed = old.displayed
             }
             widgets[id] = next

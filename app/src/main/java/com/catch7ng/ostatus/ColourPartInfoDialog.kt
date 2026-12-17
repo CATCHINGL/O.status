@@ -36,6 +36,7 @@ class ColourPartInfoDialog : AppCompatDialogFragment() {
         val preview = IndicatorPreviewTile(builder.context, PreviewGround.CHECKS, host.separator,
             frame, host.indicatorSize)
         preview.sample.indicatorSize = host.dp(108)
+        preview.sample.widgetBackground = host.previewBackground
         preview.sample.appearance = sample(part, host)
         return builder.setPreviewContent(message, preview, previewHeight = host.dp(128)).create()
     }

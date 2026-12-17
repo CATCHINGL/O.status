@@ -34,6 +34,8 @@ open class AppearanceActivity : SettingsPageActivity() {
     private val choices = mutableMapOf<BaseStyle, RadioButton>()
     private val colourValues = mutableMapOf<ColourPart, ColourSwatch>()
     private val previews = mutableListOf<IndicatorPreviewTile>()
+    internal var previewBackground: WidgetBackground? = null
+        private set
     private var scene = PreviewScene.WIFI
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -200,6 +202,10 @@ open class AppearanceActivity : SettingsPageActivity() {
     private fun addExtraAppearance(content: LinearLayout, controls: PositionControls) {
         addSectionTitle(content, R.string.section_extra_appearance)
         val card = card(content)
+        if (prefs.isWidget) addWidgetBackground(card) { background ->
+            previewBackground = background
+            for (tile in previews) tile.sample.widgetBackground = background
+        }
         outlineSwitch = row(card, R.string.indicator_outline).addToggle(settings.outlineEnabled) { enabled ->
             if (!enabled) controls.finishOutlineWidthEdit()
             prefs.put(AppearanceSettings.OUTLINE_ENABLED, enabled)

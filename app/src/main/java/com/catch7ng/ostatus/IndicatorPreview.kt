@@ -73,6 +73,17 @@ internal enum class PreviewScene(val label: Int) {
         }.appearance()
 }
 
+internal fun checkerboardShader(checkSize: Int): BitmapShader {
+    val pattern = Bitmap.createBitmap(checkSize * 2, checkSize * 2, Bitmap.Config.ARGB_8888)
+    pattern.eraseColor(0xFFF2F2F2.toInt())
+    val canvas = Canvas(pattern)
+    val square = Paint().apply { color = 0xFFD6D6D6.toInt() }
+    val size = checkSize.toFloat()
+    canvas.drawRect(0f, 0f, size, size, square)
+    canvas.drawRect(size, size, size * 2, size * 2, square)
+    return BitmapShader(pattern, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT)
+}
+
 internal class IndicatorSample(
     ground: PreviewGround,
     checkSize: Int,
@@ -84,25 +95,22 @@ internal class IndicatorSample(
     private val magnifyFromPx: Int?
 ) : Drawable() {
     private val painter = IndicatorPainter()
-    private val crop = if (frame == PreviewFrame.FULL) null else Path()
+    private val crop = if (frame == PreviewFrame.FULL && magnifyFromPx == null) null else Path()
     private val groundPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = when (ground) {
-            PreviewGround.DARK -> Color.BLACK
-            PreviewGround.LIGHT -> Color.WHITE
-            PreviewGround.CHECKS -> 0xFFF2F2F2.toInt()
-        }
-        if (ground == PreviewGround.CHECKS) {
-            val pattern = Bitmap.createBitmap(checkSize * 2, checkSize * 2, Bitmap.Config.ARGB_8888)
-            pattern.eraseColor(color)
-            val patternCanvas = Canvas(pattern)
-            val square = Paint().apply { color = 0xFFD6D6D6.toInt() }
-            val size = checkSize.toFloat()
-            patternCanvas.drawRect(0f, 0f, size, size, square)
-            patternCanvas.drawRect(size, size, size * 2, size * 2, square)
-            shader = BitmapShader(pattern, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT)
+        when (ground) {
+            PreviewGround.DARK -> color = Color.BLACK
+            PreviewGround.LIGHT -> color = Color.WHITE
+            PreviewGround.CHECKS -> shader = checkerboardShader(checkSize)
         }
     }
     private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = borderColour }
+
+    var widgetBackground: WidgetBackground? = null
+        set(value) {
+            if (field == value) return
+            field = value
+            invalidateSelf()
+        }
 
     var appearance: IndicatorAppearance? = null
         set(value) {
@@ -146,8 +154,9 @@ internal class IndicatorSample(
         val sample = appearance
         val nativeSize = magnifyFromPx ?: minOf(indicatorSize, b.width(), b.height())
         if (nativeSize > 0 && sample != null) {
-            if (crop != null) canvas.clipPath(crop)
+            if (crop != null && (frame != PreviewFrame.FULL || widgetBackground != null)) canvas.clipPath(crop)
             frame.position(canvas, w, h, nativeSize, indicatorSize, sample.outlineWidthPx(nativeSize, density))
+            widgetBackground?.draw(canvas, nativeSize)
             painter.draw(canvas, nativeSize, nativeSize, sample, density)
         }
         canvas.restoreToCount(saved)

@@ -11,7 +11,7 @@ class WidgetAppearanceActivity : AppearanceActivity() {
     override val pageTitle = R.string.widget_settings
     private var widgetId = AppWidgetManager.INVALID_APPWIDGET_ID
     private val result get() = Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
-    internal override val indicatorSize get() = WidgetSize.iconPx(dp(64), prefs)
+    internal override val indicatorSize get() = WidgetSize.iconPx(dp(WidgetSize.DEFAULT_SIDE_DP), prefs)
     internal override fun editorPreferences(savedInstanceState: Bundle?) =
         AppearancePreferences.widget(this, widgetId, savedInstanceState?.getBundle(DRAFT))
 
