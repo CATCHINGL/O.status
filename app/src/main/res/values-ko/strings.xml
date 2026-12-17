@@ -54,6 +54,10 @@
     <string name="notification_channel_overlay">O.status 오버레이</string>
     <string name="notification_active">실행 중</string>
     <string name="indicator_appearance">표시기 모양</string>
+    <string name="widget_name">배터리 및 신호</string>
+    <string name="widget_description">배터리 잔량, 충전 상태, Wi-Fi 및 모바일 신호를 표시합니다.</string>
+    <string name="widget_settings">위젯 설정</string>
+    <string name="widget_save">저장</string>
     <string name="auto_theme">색상 자동 설정</string>
     <string name="appearance_preview">미리보기</string>
     <string name="base_style">기본 스타일</string>

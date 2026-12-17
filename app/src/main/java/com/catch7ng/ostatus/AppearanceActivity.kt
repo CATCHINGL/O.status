@@ -7,12 +7,13 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.*
 
-class AppearanceActivity : SettingsPageActivity() {
+open class AppearanceActivity : SettingsPageActivity() {
     override val pageTitle = R.string.indicator_appearance
-    private val prefs by lazy { getSharedPreferences("settings", MODE_PRIVATE) }
+    internal lateinit var prefs: AppearancePreferences
+        private set
     internal lateinit var settings: AppearanceSettings
         private set
-    private lateinit var autoSwitch: OStatusSwitch
+    private var autoSwitch: OStatusSwitch? = null
     private lateinit var batterySwitch: OStatusSwitch
     private lateinit var lowBatterySwitch: OStatusSwitch
     private lateinit var chargingIconSwitch: OStatusSwitch
@@ -30,10 +31,13 @@ class AppearanceActivity : SettingsPageActivity() {
     private var scene = PreviewScene.WIFI
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        prefs = editorPreferences(savedInstanceState)
         scene = savedInstanceState?.getString("scene")?.let(PreviewScene::valueOf) ?: PreviewScene.WIFI
         super.onCreate(savedInstanceState)
-        lifecycle.addObserver(OverlayPositionPreview)
+        if (!prefs.isWidget) lifecycle.addObserver(OverlayPositionPreview)
     }
+
+    internal open fun editorPreferences(savedInstanceState: Bundle?) = AppearanceSettings.overlayPreferences(this)
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
@@ -46,8 +50,12 @@ class AppearanceActivity : SettingsPageActivity() {
     }
 
     override fun onPause() {
-        positionControls?.finishNumberEdit()
+        finishNumberEdit()
         super.onPause()
+    }
+
+    protected fun finishNumberEdit() {
+        positionControls?.finishNumberEdit()
     }
 
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
@@ -56,7 +64,7 @@ class AppearanceActivity : SettingsPageActivity() {
     }
 
     override fun addSettings(content: LinearLayout) {
-        settings = AppearanceSettings.load(this)
+        settings = AppearanceSettings.read(prefs)
         choices.clear()
         colourValues.clear()
         previews.clear()
@@ -71,10 +79,18 @@ class AppearanceActivity : SettingsPageActivity() {
         addSectionTitle(content, R.string.base_style)
         val mode = card(content)
         batterySwitch = toggle(mode, R.string.battery_percentage) { enabled ->
-            prefs.edit().putBoolean("battery_percentage", enabled).apply()
-            BootPrefs.setBatteryPercentage(this, enabled)
+            prefs.put("battery_percentage", enabled)
+            if (!prefs.isWidget) BootPrefs.setBatteryPercentage(this, enabled)
             updateSamples()
         }
+        if (!prefs.isWidget) addAutomaticColour(mode)
+        addFallbackTheme(content)
+        addExtraAppearance(content, controls)
+        addBehavior(content, controls)
+        refresh()
+    }
+
+    private fun addAutomaticColour(mode: SettingsCard) {
         val help = helpButton(R.string.indicator_colour_help) {
             if (supportFragmentManager.findFragmentByTag("auto_help") == null) {
                 IndicatorColourInfoDialog().showNow(supportFragmentManager, "auto_help")
@@ -82,18 +98,11 @@ class AppearanceActivity : SettingsPageActivity() {
         }
         val automatic = SettingsRow(this, getString(R.string.auto_theme), primary, titleAction = help)
         autoSwitch = automatic.addToggle(settings.automatic) { checked ->
-            prefs.edit().putBoolean(AppearanceSettings.AUTO, checked).apply()
+            prefs.put(AppearanceSettings.AUTO, checked)
             settings = settings.copy(automatic = checked)
             true
         }
         mode.addView(automatic)
-
-        addFallbackTheme(content)
-        addExtraAppearance(content, controls)
-
-        addBehavior(content, controls)
-
-        refresh()
     }
 
     private fun addBehavior(content: LinearLayout, controls: PositionControls) {
@@ -102,34 +111,36 @@ class AppearanceActivity : SettingsPageActivity() {
         behavior.addView(controls.lowBatteryThresholdRow())
         lowBatterySwitch = behaviorRow(behavior, BehaviorHelp.LOW_BATTERY)
             .addToggle(settings.lowBatteryPercentageEnabled) { enabled ->
-                prefs.edit().putBoolean(AppearanceSettings.LOW_BATTERY_PERCENTAGE, enabled).apply()
+                prefs.put(AppearanceSettings.LOW_BATTERY_PERCENTAGE, enabled)
                 settings = settings.copy(lowBatteryPercentageEnabled = enabled)
                 updateSamples()
                 true
             }
         chargingIconSwitch = behaviorRow(behavior, BehaviorHelp.CHARGING)
             .addToggle(settings.chargingIconEnabled) { enabled ->
-                prefs.edit().putBoolean(AppearanceSettings.CHARGING_ICON_ENABLED, enabled).apply()
+                prefs.put(AppearanceSettings.CHARGING_ICON_ENABLED, enabled)
                 settings = settings.copy(chargingIconEnabled = enabled)
                 updateSamples()
                 true
             }
         segmentedBatterySwitch = behaviorRow(behavior, BehaviorHelp.SEGMENTED)
             .addToggle(settings.segmentedBattery) { enabled ->
-                prefs.edit().putBoolean(AppearanceSettings.SEGMENTED_BATTERY, enabled).apply()
+                prefs.put(AppearanceSettings.SEGMENTED_BATTERY, enabled)
                 settings = settings.copy(segmentedBattery = enabled)
                 updateSamples()
                 true
             }
         powerSaveSwitch = behaviorRow(behavior, BehaviorHelp.POWER_SAVE)
             .addToggle(settings.powerSaveColourEnabled) { enabled ->
-                prefs.edit().putBoolean(AppearanceSettings.POWER_SAVE_COLOUR_ENABLED, enabled).apply()
+                prefs.put(AppearanceSettings.POWER_SAVE_COLOUR_ENABLED, enabled)
                 settings = settings.copy(powerSaveColourEnabled = enabled)
                 updateSamples()
                 true
             }
-        controls.addBurnInProtection(behavior)
-        controls.addDndAvoidance(behavior)
+        if (!prefs.isWidget) {
+            controls.addBurnInProtection(behavior)
+            controls.addDndAvoidance(behavior)
+        }
         content.addView(Button(this).apply {
             setText(R.string.reset_to_default)
             textSize = 16f
@@ -146,15 +157,12 @@ class AppearanceActivity : SettingsPageActivity() {
     }
 
     internal fun resetAppearance() {
-        positionControls?.finishNumberEdit()
-        val editor = prefs.edit()
-        PositionControls.clearLayout(editor)
-        AppearanceSettings.clearAppearance(editor)
-        editor.apply()
-        BootPrefs.syncFromNormal(this)
+        finishNumberEdit()
+        prefs.reset()
+        if (!prefs.isWidget) BootPrefs.syncFromNormal(this)
         scene = PreviewScene.WIFI
         refreshPage()
-        positionControls?.refreshOverlayLayout()
+        if (!prefs.isWidget) positionControls?.refreshOverlayLayout()
     }
 
     private fun addFallbackTheme(content: LinearLayout) {
@@ -163,10 +171,7 @@ class AppearanceActivity : SettingsPageActivity() {
         val isCustom = settings.base == BaseStyle.CUSTOM
         customSwitch = row(card, R.string.colour_custom).addToggle(isCustom) { enabled ->
             val base = if (enabled) BaseStyle.CUSTOM else settings.preset
-            prefs.edit()
-                .putString(AppearanceSettings.PRESET, settings.preset.name)
-                .putString(AppearanceSettings.BASE, base.name)
-                .apply()
+            prefs.setStyle(base, settings.preset)
             refresh(syncSwitches = false)
             true
         }
@@ -176,7 +181,7 @@ class AppearanceActivity : SettingsPageActivity() {
             if (style == BaseStyle.CUSTOM || (style == BaseStyle.SYSTEM && settings.preset != style)) continue
             val button = choiceRow(getString(style.label)).apply {
                 setOnClickListener {
-                    prefs.edit().putString(AppearanceSettings.BASE, style.name).apply()
+                    prefs.put(AppearanceSettings.BASE, style.name)
                     refresh()
                 }
             }
@@ -199,7 +204,7 @@ class AppearanceActivity : SettingsPageActivity() {
         val card = card(content)
         outlineSwitch = row(card, R.string.indicator_outline).addToggle(settings.outlineEnabled) { enabled ->
             if (!enabled) controls.finishOutlineWidthEdit()
-            prefs.edit().putBoolean(AppearanceSettings.OUTLINE_ENABLED, enabled).apply()
+            prefs.put(AppearanceSettings.OUTLINE_ENABLED, enabled)
             refresh(syncSwitches = false)
             true
         }
@@ -260,9 +265,7 @@ class AppearanceActivity : SettingsPageActivity() {
     }
 
     internal fun saveColour(part: ColourPart, colour: Int?) {
-        val editor = prefs.edit()
-        if (colour == null) editor.remove(part.key) else editor.putInt(part.key, colour)
-        editor.apply()
+        prefs.put(part.key, colour)
         refresh()
     }
 
@@ -272,10 +275,10 @@ class AppearanceActivity : SettingsPageActivity() {
     }
 
     private fun refresh(syncSwitches: Boolean = true) {
-        settings = AppearanceSettings.load(this)
+        settings = AppearanceSettings.read(prefs)
         val isCustom = settings.base == BaseStyle.CUSTOM
         if (syncSwitches) {
-            autoSwitch.isOn = settings.automatic
+            autoSwitch?.isOn = settings.automatic
             batterySwitch.isOn = prefs.getBoolean("battery_percentage", false)
             lowBatterySwitch.isOn = settings.lowBatteryPercentageEnabled
             chargingIconSwitch.isOn = settings.chargingIconEnabled
@@ -303,7 +306,7 @@ class AppearanceActivity : SettingsPageActivity() {
         scene: PreviewScene? = null, configure: IndicatorInputs.() -> Unit = {}
     ) = (scene ?: this.scene).sample(settings, prefs.getBoolean("battery_percentage", false), dark, configure)
 
-    internal val indicatorSize get() = indicatorSizePx(prefs, resources.displayMetrics.density)
+    internal open val indicatorSize get() = indicatorSizePx(prefs, resources.displayMetrics.density)
 
     private fun updateSamples() {
         val appearance = previewSample()

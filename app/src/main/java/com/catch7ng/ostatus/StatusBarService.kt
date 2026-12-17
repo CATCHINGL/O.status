@@ -229,8 +229,7 @@ class StatusBarService : Service() {
     private fun refreshAppearance() {
         if (!::v.isInitialized) return
         val settings = AppearanceSettings.load(this)
-        v.setAppearanceSettings(settings)
-        v.setBatteryPercentageEnabled(getSharedPreferences("settings", MODE_PRIVATE).getBoolean("battery_percentage", false))
+        v.setAppearanceSettings(settings, getSharedPreferences("settings", MODE_PRIVATE).getBoolean("battery_percentage", false))
         if (settings.automatic && shizukuAppearanceManager == null) {
             shizukuAppearanceManager = ShizukuAppearanceManager(this) { black ->
                 v.setShizukuAutoBlack(black)
@@ -269,7 +268,7 @@ class StatusBarService : Service() {
         val density = resources.displayMetrics.density
         isLeftSide = pref.getString("duo_side", "right") == "left"
         lp.gravity = Gravity.TOP or if (isLeftSide) Gravity.START else Gravity.END
-        lp.width = indicatorSizePx(pref, density)
+        lp.width = indicatorSizePx(AppearancePreferences(pref), density)
         lp.height = lp.width
         clampUserPosition(density)
         refreshDndAvoidance(pref, density)
@@ -286,7 +285,7 @@ class StatusBarService : Service() {
         updateForegroundNotification()
 
         val d=resources.displayMetrics.density
-        val size = indicatorSizePx(pref, d)
+        val size = indicatorSizePx(AppearancePreferences(pref), d)
         v = DuoIndicatorView(this, AppearanceSettings.load(this), pref.getBoolean("battery_percentage", false))
         pref.registerOnSharedPreferenceChangeListener(appearanceListener)
         refreshAppearance()
@@ -310,8 +309,9 @@ class StatusBarService : Service() {
         overlayAttached = true
         OverlayPositionPreview.active.observeForever(positionPreviewObserver)
         startFullScreenWatcher()
-        screen = InteractiveStateMonitor(this, ::setInteractive)
-        screen.start()
+        screen = InteractiveStateMonitor.shared(this)
+        screen.subscribe(::setInteractive)
+        IndicatorWidgets.connect(this)
     }
 
     private var notificationLanguageTags: String? = null
@@ -361,7 +361,7 @@ class StatusBarService : Service() {
     }
     override fun onDestroy() {
         getSharedPreferences("settings", MODE_PRIVATE).unregisterOnSharedPreferenceChangeListener(appearanceListener)
-        if (::screen.isInitialized) screen.stop()
+        if (::screen.isInitialized) screen.unsubscribe(::setInteractive)
         unregisterDndReceiverIfNeeded()
         OverlayPositionPreview.active.removeObserver(positionPreviewObserver)
         pixelShiftHandler.removeCallbacks(pixelShiftRunnable)

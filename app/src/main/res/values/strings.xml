@@ -65,6 +65,10 @@
     <string name="notification_channel_overlay">O.status overlay</string>
     <string name="notification_active">Active</string>
     <string name="indicator_appearance">Indicator style</string>
+    <string name="widget_name">Battery and signal</string>
+    <string name="widget_description">Battery level, charging status, Wi-Fi and mobile signal.</string>
+    <string name="widget_settings">Widget settings</string>
+    <string name="widget_save">Save</string>
     <string name="auto_theme">Automatic colours</string>
     <string name="appearance_preview">PREVIEW</string>
     <string name="base_style">BASE STYLE</string>

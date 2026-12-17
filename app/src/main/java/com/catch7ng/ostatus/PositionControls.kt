@@ -1,6 +1,5 @@
 package com.catch7ng.ostatus
 
-import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Rect
@@ -29,7 +28,7 @@ import androidx.core.widget.doAfterTextChanged
 import java.text.NumberFormat
 
 internal class PositionControls(
-    private val host: SettingsPageActivity,
+    private val host: AppearanceActivity,
     private val onPositionChanged: () -> Unit,
     private val onAppearanceChanged: () -> Unit
 ) {
@@ -47,6 +46,7 @@ internal class PositionControls(
         val affectsPosition: Boolean = true
     ) {
         SIZE(R.string.size, "duo_scale_v3_pct", 100, 50..250, 5),
+        WIDGET_SIZE(R.string.size, WidgetSize.SCALE, 100, WidgetSize.range, 5, affectsPosition = false),
         HORIZONTAL(R.string.horizontal, "duo_h_offset", 0, -10_000..10_000),
         VERTICAL(R.string.vertical, "duo_v_offset_v2", 0, -10_000..10_000),
         DND(R.string.dnd_avoidance_distance, DndAvoidance.DISTANCE,
@@ -62,7 +62,7 @@ internal class PositionControls(
         ) : this(label, key, default.toFloat(), range.first.toFloat()..range.last.toFloat(), step.toFloat(), affectsPosition)
     }
 
-    private val prefs by lazy { host.getSharedPreferences("settings", Context.MODE_PRIVATE) }
+    private val prefs = host.prefs
     private val controlFill get() = if (host.dark) Color.rgb(58, 58, 60) else Color.rgb(229, 229, 234)
     private val numberFields = mutableMapOf<PositionValue, EditText>()
     private var editingField: EditText? = null
@@ -80,21 +80,25 @@ internal class PositionControls(
     }
 
     fun addLayout(content: LinearLayout) {
-        val positionSegments = host.Segments(listOf("left", "right"), selectedSide(),
-            { getString(if (it == "left") R.string.left else R.string.right) }) { side ->
-            prefs.edit().putString("duo_side", side).apply()
-            applyNow()
-        }
-        content.addView(positionSegments, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(18) })
-
+        if (!prefs.isWidget) addSide(content)
         content.addView(SettingsCard(host, cardColor).apply {
-            addView(controlRow(PositionValue.SIZE))
+            addView(controlRow(if (prefs.isWidget) PositionValue.WIDGET_SIZE else PositionValue.SIZE))
         })
+        if (prefs.isWidget) return
         host.addSectionTitle(content, R.string.position_offset)
         content.addView(SettingsCard(host, cardColor, separator).apply {
             addView(controlRow(PositionValue.HORIZONTAL))
             addView(controlRow(PositionValue.VERTICAL))
         })
+    }
+
+    private fun addSide(content: LinearLayout) {
+        val positionSegments = host.Segments(listOf("left", "right"), selectedSide(),
+            { getString(if (it == "left") R.string.left else R.string.right) }) { side ->
+            prefs.put("duo_side", side)
+            applyNow()
+        }
+        content.addView(positionSegments, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(18) })
     }
 
     fun outlineWidthRow(): View = controlRow(PositionValue.OUTLINE)
@@ -107,21 +111,21 @@ internal class PositionControls(
 
     fun addBurnInProtection(card: SettingsCard) {
         val row = host.behaviorRow(card, BehaviorHelp.BURN_IN)
-        row.addToggle(BurnInProtection.isEnabled(prefs)) { enabled ->
-            prefs.edit().putBoolean(BurnInProtection.ENABLED, enabled).apply()
+        row.addToggle(prefs.getBoolean(BurnInProtection.ENABLED, true)) { enabled ->
+            prefs.put(BurnInProtection.ENABLED, enabled)
             true
         }
     }
 
     fun addDndAvoidance(card: SettingsCard) {
         val title = host.behaviorRow(card, BehaviorHelp.DND)
-        val initiallyEnabled = DndAvoidance.isEnabled(prefs)
+        val initiallyEnabled = prefs.getBoolean(DndAvoidance.ENABLED, true)
         val dndDistance = ExpandableSetting(controlRow(PositionValue.DND), initiallyEnabled)
         title.addToggle(initiallyEnabled) { enabled ->
             if (!enabled && editingField === numberFields[PositionValue.DND]) {
                 finishNumberEdit()
             }
-            prefs.edit().putBoolean(DndAvoidance.ENABLED, enabled).apply()
+            prefs.put(DndAvoidance.ENABLED, enabled)
             dndDistance.setExpanded(enabled)
             applyNow()
             true
@@ -253,7 +257,7 @@ internal class PositionControls(
     private fun formatNumber(control: PositionValue, value: Float): String {
         val locale = resources.configuration.locales[0]
         return when (control) {
-            PositionValue.SIZE, PositionValue.LOW_BATTERY ->
+            PositionValue.SIZE, PositionValue.WIDGET_SIZE, PositionValue.LOW_BATTERY ->
                 NumberFormat.getPercentInstance(locale).format(value / 100.0)
             PositionValue.OUTLINE -> OutlineWidth.format(value, locale)
             PositionValue.DND -> String.format(locale, "%d", value.toInt())
@@ -263,8 +267,8 @@ internal class PositionControls(
 
     private fun saveNumber(control: PositionValue, value: Float) {
         if (storedNumber(control) == value) return
-        if (control == PositionValue.OUTLINE) prefs.edit().putFloat(control.key, value).apply()
-        else prefs.edit().putInt(control.key, value.toInt()).apply()
+        if (control == PositionValue.OUTLINE) prefs.put(control.key, value)
+        else prefs.put(control.key, value.toInt())
         if (control.affectsPosition) applyNow() else onAppearanceChanged()
     }
 
@@ -332,7 +336,7 @@ internal class PositionControls(
     }
 
     fun refreshOverlayLayout() {
-        if (prefs.getBoolean("duo_enabled", true) && Settings.canDrawOverlays(host)) {
+        if (!prefs.isWidget && prefs.getBoolean("duo_enabled", true) && Settings.canDrawOverlays(host)) {
             ContextCompat.startForegroundService(host, Intent(host, StatusBarService::class.java))
         }
     }

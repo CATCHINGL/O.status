@@ -42,8 +42,10 @@ class MainActivity : SettingsPageActivity() {
         // The main switch defaults to ON. If the user returns after granting
         // overlay permission, start the service immediately instead of
         // requiring an OFF -> ON toggle.
-        if (!prefs.getBoolean("duo_enabled", true)) return
-        if (!Settings.canDrawOverlays(this)) return
+        if (!prefs.getBoolean("duo_enabled", true) || !Settings.canDrawOverlays(this)) {
+            IndicatorWidgets.resumeWithoutOverlay(this)
+            return
+        }
         BootPrefs.setEnabled(this, true)
         ContextCompat.startForegroundService(this, Intent(this, StatusBarService::class.java))
     }

@@ -54,6 +54,10 @@
     <string name="notification_channel_overlay">O.status 懸浮視窗</string>
     <string name="notification_active">執行中</string>
     <string name="indicator_appearance">指示器外觀</string>
+    <string name="widget_name">電量與訊號</string>
+    <string name="widget_description">顯示電量、充電狀態、Wi-Fi 和行動網路訊號。</string>
+    <string name="widget_settings">小工具設定</string>
+    <string name="widget_save">儲存</string>
     <string name="auto_theme">自動配色</string>
     <string name="appearance_preview">預覽</string>
     <string name="base_style">基本樣式</string>

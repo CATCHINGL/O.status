@@ -27,7 +27,7 @@ internal class CellularMonitor(private val context: Context, private val onChang
         get() = running && (subscriptionListener == null ||
             (dataCallback == null && legacyDataListener == null) || lines.values.any { it.needsRefresh })
 
-    fun update(inputs: IndicatorInputs) {
+    fun update(inputs: IndicatorReadings) {
         val permitted = ContextCompat.checkSelfPermission(context, Manifest.permission.READ_PHONE_STATE) ==
             PackageManager.PERMISSION_GRANTED
         if (!permitted || subscriptions == null || phone == null) {

@@ -54,6 +54,10 @@
     <string name="notification_channel_overlay">O.status 悬浮层</string>
     <string name="notification_active">运行中</string>
     <string name="indicator_appearance">指示器外观</string>
+    <string name="widget_name">电量与信号</string>
+    <string name="widget_description">显示电量、充电状态、Wi-Fi 和蜂窝信号。</string>
+    <string name="widget_settings">小组件设置</string>
+    <string name="widget_save">保存</string>
     <string name="auto_theme">自动配色</string>
     <string name="appearance_preview">效果预览</string>
     <string name="base_style">基础样式</string>

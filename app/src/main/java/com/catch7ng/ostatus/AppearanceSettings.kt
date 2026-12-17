@@ -84,7 +84,9 @@ internal data class AppearanceSettings(
             editor.remove("indicator_colour_TRACK")
         }
 
-        fun load(context: Context): AppearanceSettings {
+        fun load(context: Context): AppearanceSettings = read(overlayPreferences(context))
+
+        fun overlayPreferences(context: Context): AppearancePreferences {
             val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
             if (!prefs.contains(BASE)) {
                 val old = prefs.getString("color_mode", null) ?: if (prefs.contains("black5")) {
@@ -106,16 +108,21 @@ internal data class AppearanceSettings(
                 editor.putString(BASE, base.name)
                     .putBoolean(AUTO, old != "black" && old != "white").apply()
             }
+            return AppearancePreferences(prefs)
+        }
+
+        fun read(prefs: AppearancePreferences): AppearanceSettings {
             val storedBase = prefs.getString(BASE, null)
-            val base = BaseStyle.entries.find { it.name == storedBase } ?: BaseStyle.GREY
+            val defaultBase = if (prefs.isWidget) BaseStyle.WHITE else BaseStyle.GREY
+            val base = BaseStyle.entries.find { it.name == storedBase } ?: defaultBase
             val storedPreset = prefs.getString(PRESET, null)
             val preset = if (base == BaseStyle.CUSTOM) {
-                BaseStyle.entries.find { it != BaseStyle.CUSTOM && it.name == storedPreset } ?: BaseStyle.GREY
+                BaseStyle.entries.find { it != BaseStyle.CUSTOM && it.name == storedPreset } ?: defaultBase
             } else base
             val colours = ColourPart.entries.filter { prefs.contains(it.key) }
                 .associateWith { prefs.getInt(it.key, GREY) }
             return AppearanceSettings(
-                automatic = prefs.getBoolean(AUTO, true),
+                automatic = !prefs.isWidget && prefs.getBoolean(AUTO, true),
                 base = base,
                 preset = preset,
                 overrides = colours,
@@ -132,7 +139,7 @@ internal data class AppearanceSettings(
     }
 }
 
-internal fun indicatorSizePx(prefs: SharedPreferences, density: Float): Int {
+internal fun indicatorSizePx(prefs: AppearancePreferences, density: Float): Int {
     val baseScale = .62f + prefs.getInt("size5", 24) / 200f
     val scale = baseScale * 1.56f * (prefs.getInt("duo_scale_v3_pct", 100) / 100f)
     return (36 * density * scale).toInt()

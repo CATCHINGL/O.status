@@ -28,6 +28,7 @@ abstract class SettingsPageActivity : AppCompatActivity() {
     @get:StringRes protected abstract val pageTitle: Int
     protected abstract fun addSettings(content: LinearLayout)
     protected open val showBackButton = true
+    protected open fun createFooter(): View? = null
     private lateinit var page: SettingsPageLayout
     protected val stickyHeader get() = page.stickyHeader
     private var displayedLocales = ""
@@ -193,6 +194,8 @@ abstract class SettingsPageActivity : AppCompatActivity() {
         stickyHeader.removeAllViews()
         page.body.removeAllViews()
         addSettings(page.body)
+        page.footer.removeAllViews()
+        createFooter()?.let { page.footer.addView(it) }
         stickyHeader.visibility = if (stickyHeader.childCount > 0) View.VISIBLE else View.GONE
         GeistTypography.apply(page)
     }

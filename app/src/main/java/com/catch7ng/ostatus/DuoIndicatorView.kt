@@ -7,26 +7,33 @@ import android.view.View
 
 internal class DuoIndicatorView(
     ctx: Context,
-    style: AppearanceSettings,
-    batteryPercentageEnabled: Boolean = false
+    private var style: AppearanceSettings,
+    private var batteryPercentageEnabled: Boolean = false
 ) : View(ctx) {
 
-    private val monitor = IndicatorMonitor(
-        ctx, IndicatorInputs(style, batteryPercentageEnabled, resources.configuration.isNightMode())
-    ) { invalidate() }
-    private val state = monitor.state
-
-    fun setShizukuAutoBlack(value: Boolean?) = state.update {
-        shizukuAutoBlack = value
+    private val monitor = IndicatorMonitor.shared(ctx)
+    private var nightMode = resources.configuration.isNightMode()
+    private var autoBlack: Boolean? = null
+    private fun resolve() = monitor.readings.appearance(style, batteryPercentageEnabled, nightMode, autoBlack)
+    private var appearance = resolve()
+    private val onChanged: () -> Unit = {
+        val next = resolve()
+        if (next != appearance) {
+            appearance = next
+            invalidate()
+        }
     }
 
-    fun setBatteryPercentageEnabled(value: Boolean) = state.update {
-        batteryPercentageEnabled = value
+    fun setShizukuAutoBlack(value: Boolean?) {
+        autoBlack = value
+        onChanged()
     }
 
-    fun setAppearanceSettings(settings: AppearanceSettings) = state.update {
+    fun setAppearanceSettings(settings: AppearanceSettings, percentage: Boolean) {
         style = settings
-        if (!settings.automatic) shizukuAutoBlack = null
+        batteryPercentageEnabled = percentage
+        if (!settings.automatic) autoBlack = null
+        onChanged()
     }
 
     private fun Configuration.isNightMode() =
@@ -34,12 +41,14 @@ internal class DuoIndicatorView(
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
-        state.update { nightMode = newConfig.isNightMode() }
+        nightMode = newConfig.isNightMode()
+        onChanged()
     }
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
-        state.update { nightMode = resources.configuration.isNightMode() }
+        nightMode = resources.configuration.isNightMode()
+        onChanged()
     }
 
     private val batteryLayer = BatteryLayer(context)
@@ -47,17 +56,17 @@ internal class DuoIndicatorView(
 
     fun clearDrawingCache() = painter.clearCache()
 
-    fun start() = monitor.start()
-    fun pause() = monitor.stop()
+    fun start() = monitor.subscribe(onChanged)
+    fun pause() = monitor.unsubscribe(onChanged)
     fun refreshCellular() = monitor.refreshCellular()
 
     fun stop() {
-        monitor.stop()
+        pause()
         batteryLayer.flush()
     }
 
     override fun onDraw(c: Canvas) {
         super.onDraw(c)
-        painter.draw(c, width, height, state.appearance, resources.displayMetrics.density)
+        painter.draw(c, width, height, appearance, resources.displayMetrics.density)
     }
 }

@@ -2,29 +2,17 @@ package com.catch7ng.ostatus
 
 import android.graphics.Color
 
-/** All updates arrive on the View's main thread. Publish one appearance per input event. */
-internal class IndicatorState(
-    private val inputs: IndicatorInputs,
-    private val onAppearanceChanged: () -> Unit
-) {
-    var appearance = inputs.appearance()
-        private set
-
-    fun update(change: IndicatorInputs.() -> Unit) {
-        inputs.change()
-        val next = inputs.appearance()
-        if (next == appearance) return
-        appearance = next
-        onAppearanceChanged()
-    }
-}
-
+/** A preview owns its readings. Live surfaces share device readings but supply their own style. */
 internal class IndicatorInputs(
     var style: AppearanceSettings,
     var batteryPercentageEnabled: Boolean,
     var nightMode: Boolean
-) {
+) : IndicatorReadings() {
     var shizukuAutoBlack: Boolean? = null
+    fun appearance() = appearance(style, batteryPercentageEnabled, nightMode, shizukuAutoBlack)
+}
+
+internal open class IndicatorReadings {
     var batteryPercent = 0
     var charging = false
     var powerSaveMode = false
@@ -37,7 +25,12 @@ internal class IndicatorInputs(
     var mobileDataConnected = false
     var airplaneMode = false
 
-    fun appearance(): IndicatorAppearance {
+    fun appearance(
+        style: AppearanceSettings,
+        batteryPercentageEnabled: Boolean,
+        nightMode: Boolean,
+        shizukuAutoBlack: Boolean? = null
+    ): IndicatorAppearance {
         val automaticBlack = shizukuAutoBlack.takeIf { style.automatic }
         val primary = when (automaticBlack) {
             true -> Color.BLACK

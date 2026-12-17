@@ -1,6 +1,5 @@
 package com.catch7ng.ostatus
 
-import android.content.SharedPreferences
 import java.math.RoundingMode
 import java.text.DecimalFormatSymbols
 import java.text.NumberFormat
@@ -15,7 +14,7 @@ internal object OutlineWidth {
 
     private val decimalPattern = Regex("""[+-]?(?:\p{Nd}+(?:\.\p{Nd}*)?|\.\p{Nd}+)""")
 
-    fun read(prefs: SharedPreferences): Float = prefs.getFloat(KEY, DEFAULT).coerceIn(range)
+    fun read(prefs: AppearancePreferences): Float = prefs.getFloat(KEY, DEFAULT).coerceIn(range)
 
     // Keep long presses from accumulating floating-point error beyond the editor's precision.
     fun roundStep(value: Float): Float = round(value * 100f) / 100f

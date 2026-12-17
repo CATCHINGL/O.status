@@ -14,6 +14,17 @@
   </service>
   <provider android:name="rikka.shizuku.ShizukuProvider" android:authorities="${applicationId}.shizuku" android:multiprocess="false" android:enabled="true" android:exported="true" android:permission="android.permission.INTERACT_ACROSS_USERS_FULL"/>
   <activity android:name=".AppearanceActivity" android:configChanges="locale|layoutDirection" android:label="@string/indicator_appearance" android:exported="false"/>
+  <activity android:name=".WidgetAppearanceActivity" android:configChanges="locale|layoutDirection" android:label="@string/widget_settings" android:exported="true">
+   <intent-filter>
+    <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE"/>
+   </intent-filter>
+  </activity>
+  <receiver android:name=".IndicatorWidgetProvider" android:label="@string/widget_name" android:exported="false">
+   <intent-filter>
+    <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+   </intent-filter>
+   <meta-data android:name="android.appwidget.provider" android:resource="@xml/indicator_widget_info"/>
+  </receiver>
   <!-- The first app-language override can also report screenLayout to the picker and its caller. -->
   <activity android:name=".LanguageActivity" android:configChanges="locale|layoutDirection|screenLayout" android:label="@string/language" android:exported="false"/>
   <activity android:name=".DetailsActivity" android:configChanges="locale|layoutDirection" android:exported="false"/>

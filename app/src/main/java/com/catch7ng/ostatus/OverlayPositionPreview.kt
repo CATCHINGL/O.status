@@ -5,7 +5,7 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 
-/** Pause the overlay's pixel shift while either appearance settings page is visible. */
+/** Pause the overlay's pixel shift only while editing the overlay itself. */
 internal object OverlayPositionPreview : DefaultLifecycleObserver {
     private val visiblePages = mutableSetOf<LifecycleOwner>()
     private val previewing = MutableLiveData(false)

@@ -12,9 +12,13 @@ import android.view.Display
 import androidx.core.content.ContextCompat
 
 /** Broadcasts and display changes are hints. Only the current power state drives subscriptions. */
-internal class InteractiveStateMonitor(
-    private val context: Context, private val onChanged: (Boolean) -> Unit
-) : DisplayManager.DisplayListener {
+internal class InteractiveStateMonitor private constructor(private val context: Context) : DisplayManager.DisplayListener {
+    companion object {
+        private var instance: InteractiveStateMonitor? = null
+        fun shared(context: Context) = instance ?: InteractiveStateMonitor(context.applicationContext).also { instance = it }
+    }
+
+    private val listeners = mutableSetOf<(Boolean) -> Unit>()
     private val power = context.getSystemService(PowerManager::class.java)
     private val displays = context.getSystemService(DisplayManager::class.java)
     private val main = Handler(Looper.getMainLooper())
@@ -25,8 +29,12 @@ internal class InteractiveStateMonitor(
         override fun onReceive(context: Context, intent: Intent) = reconcile()
     }
 
-    fun start() {
-        if (registered) return
+    fun subscribe(listener: (Boolean) -> Unit) {
+        if (!listeners.add(listener)) return
+        if (registered) {
+            listener(power.isInteractive)
+            return
+        }
         registered = true
         ContextCompat.registerReceiver(context, receiver, IntentFilter().apply {
             addAction(Intent.ACTION_SCREEN_OFF)
@@ -38,7 +46,9 @@ internal class InteractiveStateMonitor(
     }
 
     fun sync() {
-        if (registered) onChanged(power.isInteractive)
+        if (!registered) return
+        val awake = power.isInteractive
+        listeners.forEach { it(awake) }
     }
 
     private fun reconcile() {
@@ -63,8 +73,8 @@ internal class InteractiveStateMonitor(
     override fun onDisplayAdded(displayId: Int) = onDisplayChanged(displayId)
     override fun onDisplayRemoved(displayId: Int) = onDisplayChanged(displayId)
 
-    fun stop() {
-        if (!registered) return
+    fun unsubscribe(listener: (Boolean) -> Unit) {
+        if (!listeners.remove(listener) || listeners.isNotEmpty()) return
         registered = false
         main.removeCallbacks(recheck)
         displays.unregisterDisplayListener(this)

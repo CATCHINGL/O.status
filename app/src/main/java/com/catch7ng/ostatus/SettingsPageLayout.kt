@@ -7,6 +7,7 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.View.MeasureSpec
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -33,6 +34,7 @@ internal class SettingsPageLayout(
         orientation = VERTICAL
         setPaddingRelative(dp(20), dp(4), dp(20), dp(28))
     }
+    val footer = FrameLayout(context)
     private val compactTitle = titleView(20f, colour).apply {
         maxLines = 1
         ellipsize = android.text.TextUtils.TruncateAt.END
@@ -77,6 +79,7 @@ internal class SettingsPageLayout(
             addView(body, LayoutParams(-1, -2))
         })
         addView(scroll, LayoutParams(-1, 0, 1f))
+        addView(footer, LayoutParams(-1, -2))
         updateHeaderHeight()
         drawTitle(0)
         ViewCompat.setOnApplyWindowInsetsListener(this) { view, insets ->
