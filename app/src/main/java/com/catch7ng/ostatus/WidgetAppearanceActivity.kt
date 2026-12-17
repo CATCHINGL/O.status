@@ -4,9 +4,6 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Intent
 import android.os.Bundle
-import android.view.Gravity
-import android.view.View
-import android.widget.Button
 import android.widget.LinearLayout
 
 /** Both initial setup and the host's "Widget settings" action edit just the supplied instance. */
@@ -45,21 +42,16 @@ class WidgetAppearanceActivity : AppearanceActivity() {
     }
 
     override fun createFooter() = LinearLayout(this).apply {
-        gravity = Gravity.CENTER
         isBaselineAligned = false
-        setPaddingRelative(dp(20), dp(4), dp(20), dp(8))
-        fun action(label: Int, click: () -> Unit) {
-            addView(Button(context, null, android.R.attr.borderlessButtonStyle).apply {
-                setText(label)
-                isAllCaps = false
-                textSize = 16f
-                setTextColor(primary)
-                setOnClickListener { click() }
-            }, LinearLayout.LayoutParams(0, -2, 1f))
-        }
-        action(android.R.string.cancel) { finish() }
-        addView(View(context).apply { setBackgroundColor(separator) }, LinearLayout.LayoutParams(dp(1), dp(20)))
-        action(R.string.widget_save) { save() }
+        setPaddingRelative(dp(20), dp(8), dp(20), dp(12))
+        addView(
+            actionButton(android.R.string.cancel) { finish() },
+            LinearLayout.LayoutParams(0, -1, 1f)
+        )
+        addView(
+            actionButton(R.string.widget_save, emphasized = true) { save() },
+            LinearLayout.LayoutParams(0, -1, 1f).apply { marginStart = dp(12) }
+        )
     }
 
     private companion object {

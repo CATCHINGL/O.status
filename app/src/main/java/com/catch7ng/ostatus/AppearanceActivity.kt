@@ -1,11 +1,17 @@
 package com.catch7ng.ostatus
 
+import android.content.res.ColorStateList
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
 import android.os.Bundle
 import android.util.TypedValue
+import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.*
+import androidx.annotation.StringRes
+import androidx.core.graphics.ColorUtils
 
 open class AppearanceActivity : SettingsPageActivity() {
     override val pageTitle = R.string.indicator_appearance
@@ -141,19 +147,11 @@ open class AppearanceActivity : SettingsPageActivity() {
             controls.addBurnInProtection(behavior)
             controls.addDndAvoidance(behavior)
         }
-        content.addView(Button(this).apply {
-            setText(R.string.reset_to_default)
-            textSize = 16f
-            isAllCaps = false
-            stateListAnimator = null
-            setTextColor(primary)
-            background = rounded(cardColor, 14)
-            setOnClickListener {
-                if (supportFragmentManager.findFragmentByTag("reset_appearance") == null) {
-                    AppearanceResetDialog().showNow(supportFragmentManager, "reset_appearance")
-                }
+        content.addView(actionButton(R.string.reset_to_default) {
+            if (supportFragmentManager.findFragmentByTag("reset_appearance") == null) {
+                AppearanceResetDialog().showNow(supportFragmentManager, "reset_appearance")
             }
-        }, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(20) })
+        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(20) })
     }
 
     internal fun resetAppearance() {
@@ -322,7 +320,27 @@ open class AppearanceActivity : SettingsPageActivity() {
         }
     }
 
-    private fun rounded(colour: Int, radius: Int) = android.graphics.drawable.GradientDrawable().apply { setColor(colour); cornerRadius = dp(radius).toFloat() }
+    protected fun actionButton(@StringRes label: Int, emphasized: Boolean = false, click: () -> Unit) =
+        Button(this).apply {
+            val textColour = if (emphasized) cardColor else primary
+            setText(label)
+            textSize = 16f
+            isAllCaps = false
+            gravity = Gravity.CENTER
+            setTextColor(textColour)
+            stateListAnimator = null
+            backgroundTintList = null
+            val fill = GradientDrawable().apply {
+                setColor(if (emphasized) primary else cardColor)
+                cornerRadius = dp(14).toFloat()
+            }
+            val ripple = ColorStateList.valueOf(ColorUtils.setAlphaComponent(textColour, 36))
+            background = RippleDrawable(ripple, fill, null)
+            minHeight = dp(54)
+            setPaddingRelative(dp(12), dp(10), dp(12), dp(10))
+            setOnClickListener { click() }
+        }
+
     private fun card(parent: LinearLayout) = SettingsCard(this, cardColor, separator).also {
         parent.addView(it)
     }
