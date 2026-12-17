@@ -108,12 +108,18 @@ internal class IndicatorSample(
         set(value) {
             val focused = value?.let { frame.focus(it) }
             if (field != focused) {
+                if (field != null) painter.clearCache()
                 field = focused
                 invalidateSelf()
             }
         }
     var indicatorSize: Int = Int.MAX_VALUE
-        set(value) { if (field != value) { field = value; invalidateSelf() } }
+        set(value) {
+            if (field == value) return
+            painter.clearCache()
+            field = value
+            invalidateSelf()
+        }
 
     override fun onBoundsChange(bounds: Rect) {
         crop?.apply {

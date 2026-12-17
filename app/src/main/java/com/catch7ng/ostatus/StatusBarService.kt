@@ -209,6 +209,7 @@ class StatusBarService : Service() {
     }
 
     private val appearanceListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key != "duo_enabled") v.clearDrawingCache()
         if (key == null || key == BurnInProtection.ENABLED) updatePixelShifting()
         if (key == null || key.startsWith("indicator_") || key == "battery_percentage") refreshAppearance()
     }

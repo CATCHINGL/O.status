@@ -58,7 +58,11 @@ internal class DuoIndicatorView(
         state.update { nightMode = resources.configuration.isNightMode() }
     }
 
-    private val painter = IndicatorPainter()
+    private val batteryLayer = BatteryLayer(context)
+    private val painter = IndicatorPainter(batteryLayer)
+
+    fun clearDrawingCache() = painter.clearCache()
+
     private val handler = Handler(Looper.getMainLooper())
     private val poll = object : Runnable {
         override fun run() {
@@ -75,6 +79,7 @@ internal class DuoIndicatorView(
     fun stop() {
         handler.removeCallbacks(poll)
         cellular.stop()
+        batteryLayer.flush()
     }
 
     private fun IndicatorInputs.refreshSystemStates() {
