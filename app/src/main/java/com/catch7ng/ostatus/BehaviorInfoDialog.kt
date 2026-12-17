@@ -1,7 +1,6 @@
 package com.catch7ng.ostatus
 
 import android.app.Dialog
-import android.graphics.Color
 import android.os.Bundle
 import android.view.Gravity
 import android.widget.LinearLayout
@@ -9,7 +8,6 @@ import android.widget.TextView
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatDialogFragment
-import androidx.core.graphics.ColorUtils
 import androidx.core.os.bundleOf
 import java.text.NumberFormat
 
@@ -59,33 +57,19 @@ class BehaviorInfoDialog : AppCompatDialogFragment() {
         }
 
         val comparison = LinearLayout(ctx).apply { isBaselineAligned = false }
-        val checks = topic != BehaviorHelp.POWER_SAVE
-        val ground = when {
-            checks -> PreviewGround.CHECKS
-            ColorUtils.calculateLuminance(host.settings.primary(host.dark)) < 0.18 -> PreviewGround.LIGHT
-            else -> PreviewGround.DARK
-        }
         fun addCard(title: String, sample: IndicatorAppearance) {
-            val background = if (ground == PreviewGround.LIGHT) Color.WHITE else Color.BLACK
-            val card = if (checks) LinearLayout(ctx).apply {
+            val card = LinearLayout(ctx).apply {
                 orientation = LinearLayout.VERTICAL
-            } else SettingsCard(ctx, background).apply {
-                setPadding(0, host.dp(12), 0, host.dp(8))
             }
             card.addView(TextView(ctx).apply {
                 text = title
-                setTextColor(when (ground) {
-                    PreviewGround.CHECKS -> host.primary
-                    PreviewGround.LIGHT -> Color.BLACK
-                    PreviewGround.DARK -> Color.WHITE
-                })
+                setTextColor(host.primary)
                 textSize = 16f
                 gravity = Gravity.CENTER
             }, LinearLayout.LayoutParams(-1, -2, 1f).apply {
-                if (checks) bottomMargin = host.dp(6)
+                bottomMargin = host.dp(6)
             })
-            val tile = IndicatorPreviewTile(ctx, ground, if (checks) host.separator else background,
-                frame, host.indicatorSize)
+            val tile = IndicatorPreviewTile(ctx, PreviewGround.CHECKS, host.separator, frame, host.indicatorSize)
             tile.sample.appearance = sample
             card.addView(tile, LinearLayout.LayoutParams(-1, -2))
             comparison.addView(card, LinearLayout.LayoutParams(0, -1, 1f).apply {
