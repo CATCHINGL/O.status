@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">O.status</string>
+    <string name="shizuku" translatable="false">Shizuku</string>
+    <string name="github" translatable="false">GitHub</string>
+    <string name="copyright_notice" translatable="false">© 2026 CATCH7NG.L</string>
+    <string name="section_status_bar" translatable="false">O STATUS BAR</string>
+    <string name="status_bar" translatable="false">O Status Bar</string>
+    <string name="section_appearance">APPEARANCE</string>
+    <string name="indicator_colour_help">How automatic colours work</string>
+    <string name="battery_percentage">Show battery percentage</string>
+    <string name="section_permissions">PERMISSIONS</string>
+    <string name="display_over_apps">Display over other apps</string>
+    <string name="phone_status">Phone status</string>
+    <string name="do_not_disturb_access">Do Not Disturb access</string>
+    <string name="section_options">OPTIONS</string>
+    <string name="details">Details</string>
+    <string name="language">Language</string>
+    <string name="system_default">System default</string>
+    <string name="version_label">Version %1$s</string>
+    <string name="shizuku_explanation">O.status uses Shizuku to check the colour of your status bar icons, then sets the indicator’s primary colour to black or white to match. If you turn off automatic colours or O.status can’t detect the icon colour, it uses the default colours you choose below.</string>
+    <string name="colour_black">Black</string>
+    <string name="colour_white">White</string>
+    <string name="allowed">Allowed</string>
+    <string name="permission_required">"Required  ›"</string>
+    <string name="shizuku_not_installed">"Not Installed  ›"</string>
+    <string name="shizuku_not_connected">"Not Connected  ›"</string>
+    <string name="connected">Connected</string>
+    <string name="back">Back</string>
+    <string name="size">Scale</string>
+    <string name="horizontal">Horizontal offset</string>
+    <string name="vertical">Vertical offset</string>
+    <string name="reset_to_default">Reset to Default</string>
+    <string name="reset_appearance_message">Reset all settings on this page to their defaults?</string>
+    <string name="reset_appearance_confirm">Reset</string>
+    <string name="left">Left</string>
+    <string name="right">Right</string>
+    <string name="section_battery">BATTERY</string>
+    <string name="battery">Battery</string>
+    <string name="section_wifi">WI-FI</string>
+    <string name="wifi" translatable="false">Wi-Fi</string>
+    <string name="section_mobile">MOBILE</string>
+    <string name="mobile">Mobile</string>
+    <string name="unavailable">Unavailable</string>
+    <string name="charging">Charging</string>
+    <string name="battery_full">Full</string>
+    <string name="power_saving">Power Saving</string>
+    <string name="not_connected">Not Connected</string>
+    <string name="signal_excellent">Excellent</string>
+    <string name="signal_good">Good</string>
+    <string name="signal_fair">Fair</string>
+    <string name="signal_weak">Weak</string>
+    <string name="wifi_summary">"%1$s   %2$s"</string>
+    <string name="phone_permission_required">Phone permission required</string>
+    <string name="no_active_sim">No active SIM</string>
+    <string name="sim_slot">SIM %1$d</string>
+    <string name="sim_slot_data">"SIM %1$d  DATA"</string>
+    <string name="section_network_speed">NETWORK SPEED</string>
+    <string name="download">Download</string>
+    <string name="upload">Upload</string>
+    <string name="speed_initial" translatable="false">0 KB/s</string>
+    <string name="speed_mb" translatable="false">%1$.1f MB/s</string>
+    <string name="speed_kb" translatable="false">%1$.1f KB/s</string>
+    <string name="speed_b" translatable="false">%1$d B/s</string>
+    <string name="notification_channel_overlay">O.status overlay</string>
+    <string name="notification_active">Active</string>
+    <string name="indicator_appearance">Indicator style</string>
+    <string name="widget_name">Battery and signal</string>
+    <string name="widget_description">Battery level, charging status, Wi-Fi and mobile signal.</string>
+    <string name="widget_settings">Widget settings</string>
+    <string name="widget_save">Save</string>
+    <string name="widget_background">Background</string>
+    <string name="widget_background_opacity">Opacity</string>
+    <string name="widget_background_colour">Colour</string>
+    <string name="widget_background_system">Match phone setting</string>
+    <string name="widget_background_light">Light</string>
+    <string name="widget_background_dark">Dark</string>
+    <string name="auto_theme">Automatic colours</string>
+    <string name="appearance_preview">PREVIEW</string>
+    <string name="base_style">BASE STYLE</string>
+    <string name="section_fallback_theme">DEFAULT COLOURS</string>
+    <string name="section_extra_appearance">EXTRA APPEARANCE</string>
+    <string name="indicator_outline">Outline</string>
+    <string name="outline_colour">Outline colour</string>
+    <string name="outline_width">Outline thickness</string>
+    <string name="colour_grey">Grey</string>
+    <string name="colour_custom">Custom</string>
+    <string name="primary_colour">Primary colour</string>
+    <string name="battery_arc">Battery arc</string>
+    <string name="charging_colour">Charging colour</string>
+    <string name="bolt_colour">Lightning bolt colour</string>
+    <string name="low_battery_colour">Low battery colour</string>
+    <string name="power_save_colour">Power saving colour</string>
+    <string name="battery_number">Battery percentage</string>
+    <string name="cellular_signal">Mobile signal</string>
+    <string name="single_sim">Single SIM</string>
+    <string name="dual_sim">Dual SIM</string>
+    <string name="mobile_text">Network type</string>
+    <string name="flight_mode">Flight mode</string>
+    <string name="airplane_icon">Flight mode icon</string>
+    <string name="section_layout">LAYOUT</string>
+    <string name="inherit_colour">Use primary colour</string>
+    <string name="invalid_colour">Enter a 6- or 8-digit hex colour code, such as #808080.</string>
+    <string name="checkerboard">Checkerboard</string>
+    <string name="position_offset">POSITION OFFSETS</string>
+    <string name="position_offset_help">About burn-in protection</string>
+    <string name="position_offset_explanation">When this is on, the indicator shifts slightly at regular intervals to help prevent screen burn-in. These small shifts pause while you’re on this screen so you can adjust the position.</string>
+    <string name="section_behavior">BEHAVIOUR</string>
+    <string name="low_battery_threshold">Low battery threshold</string>
+    <string name="low_battery_percentage">Show % when battery is low</string>
+    <string name="low_battery_help">Preview the low battery indicator</string>
+    <string name="low_battery_explanation">Turn this on to show the percentage when the battery is at %1$s or below, even if ‘Show battery percentage’ is off. The percentage is hidden while the lightning bolt is visible.</string>
+    <string name="charging_icon_enabled">Show charging icon</string>
+    <string name="charging_icon_help">Preview the charging icon</string>
+    <string name="charging_icon_explanation">When this is on, a lightning bolt replaces the battery percentage at the top of the indicator while charging. The example below shows the battery at %1$s.</string>
+    <string name="not_charging">Not charging</string>
+    <string name="segmented_battery">Split battery arc</string>
+    <string name="segmented_battery_help">Compare battery arc styles</string>
+    <string name="segmented_battery_explanation">When this is on, the arc splits into two sections on either side of the number or lightning bolt. When it’s off, the arc follows the outline of the number or bolt, leaving a narrow gap.</string>
+    <string name="preview_on">On</string>
+    <string name="preview_off">Off</string>
+    <string name="power_save_colour_enabled">Use power saving colour</string>
+    <string name="power_save_help">Preview the arc in power saving mode</string>
+    <string name="power_save_explanation">When this is on, the battery arc changes colour in power saving mode. While the battery is charging, the arc uses the charging colour instead.</string>
+    <string name="burn_in_protection">Burn-in protection</string>
+    <string name="dnd_avoidance">Make room for the Do Not Disturb icon</string>
+    <string name="dnd_avoidance_help">Do Not Disturb offset</string>
+    <string name="dnd_avoidance_explanation">When Do Not Disturb turns on, the indicator moves left by the distance you set to make room for the icon. It moves back when Do Not Disturb turns off.\n\nThis only works when the indicator is on the right.</string>
+    <string name="dnd_avoidance_distance">Shift distance</string>
+    <string name="reset_position_value">Reset %1$s</string>
+    <string name="decrease_position_value">Decrease %1$s</string>
+    <string name="increase_position_value">Increase %1$s</string>
+    <string name="allowed_permissions">Granted access</string>
+    <string name="no_allowed_permissions">No permissions granted yet.</string>
+    <string name="preview_background">Preview on a %1$s background</string>
+
+    <string name="colour_help">About %1$s</string>
+    <string name="primary_colour_explanation">The primary colour sets the overall look of the indicator. When you change it, all colours marked with <annotation icon="inherit">link icon</annotation> change with it.</string>
+    <string name="arc_colour_explanation">The default colour of the filled part of the battery arc.</string>
+    <string name="charging_colour_explanation">The colour of the battery arc while charging.</string>
+    <string name="bolt_colour_explanation">The colour of the lightning bolt at the top of the indicator while charging.</string>
+    <string name="low_battery_colour_explanation">The battery arc uses this colour when the battery is at %1$s or below.</string>
+    <string name="power_save_colour_explanation">If ‘Use power saving colour’ is on, the battery arc switches to this colour in power saving mode.</string>
+    <string name="number_colour_explanation">The colour of the battery percentage at the top of the indicator.</string>
+    <string name="mobile_colour_explanation">The colour of the 4G or 5G label at the bottom of the indicator.</string>
+    <string name="airplane_colour_explanation">The colour of the aeroplane icon at the bottom of the indicator in flight mode.</string>
+    <string name="signal_colour_explanation">The colour of the active mobile signal bars and dots.</string>
+    <string name="wifi_colour_explanation">The colour of the active parts of the Wi-Fi icon.</string>
+    <string name="language_english_label" translatable="false">Language</string>
+</resources>

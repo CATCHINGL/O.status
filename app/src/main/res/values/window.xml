@@ -1,0 +1,4 @@
+<resources>
+    <color name="page_background">#F2F2F7</color>
+    <bool name="use_dark_status_bar_icons">true</bool>
+</resources>

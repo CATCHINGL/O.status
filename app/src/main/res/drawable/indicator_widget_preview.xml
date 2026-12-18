@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Picker thumbnail only. Live widgets and their settings both use IndicatorPainter. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="64dp" android:height="64dp"
+    android:viewportWidth="436" android:viewportHeight="436">
+    <group android:translateX="-19" android:translateY="7">
+        <path android:strokeColor="#55787878" android:strokeWidth="26" android:strokeLineCap="round"
+            android:pathData="M93.75,288.78 A163,163 0,1 1,380.25 288.78" />
+        <path android:strokeColor="#787878" android:strokeWidth="26" android:strokeLineCap="round"
+            android:pathData="M93.75,288.78 A163,163 0,0 1,347.46 91.13" />
+        <path android:strokeColor="#787878" android:strokeWidth="21" android:strokeLineCap="round"
+            android:pathData="M171,188 C205,154 269,154 304,188 M199,218 C220,197 256,197 277,218" />
+        <path android:fillColor="#787878"
+            android:pathData="M237,232 C223,232 215,241 215,249 C215,256 226,267 233,273 C236,276 239,276 242,273 C249,267 260,256 260,249 C260,241 251,232 237,232Z" />
+        <path android:strokeColor="#787878" android:strokeWidth="36" android:strokeLineCap="round"
+            android:pathData="M143,342h0.1 M202,372h0.1 M272,372h0.1" />
+        <path android:strokeColor="#55787878" android:strokeWidth="36" android:strokeLineCap="round"
+            android:pathData="M331,342h0.1" />
+    </group>
+</vector>

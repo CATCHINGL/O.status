@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:configure="com.catch7ng.ostatus.WidgetAppearanceActivity"
+    android:description="@string/widget_description"
+    android:initialLayout="@layout/indicator_widget"
+    android:previewImage="@drawable/indicator_widget_preview"
+    android:minWidth="40dp"
+    android:minHeight="40dp"
+    android:minResizeWidth="24dp"
+    android:minResizeHeight="24dp"
+    android:targetCellWidth="1"
+    android:targetCellHeight="1"
+    android:resizeMode="horizontal|vertical"
+    android:widgetCategory="home_screen|keyguard"
+    android:widgetFeatures="reconfigurable|configuration_optional"
+    android:updatePeriodMillis="1800000" />

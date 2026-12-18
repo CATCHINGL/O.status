@@ -8,11 +8,28 @@
  <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
  <uses-permission android:name="android.permission.READ_PHONE_STATE"/>
  <uses-permission android:name="moe.shizuku.manager.permission.API_V23"/>
- <application android:theme="@style/Theme.App" android:label="O.status" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round">
+ <application android:theme="@style/Theme.App" android:label="@string/app_name" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round">
+  <service android:name="androidx.appcompat.app.AppLocalesMetadataHolderService" android:enabled="false" android:exported="false">
+   <meta-data android:name="autoStoreLocales" android:value="true"/>
+  </service>
   <provider android:name="rikka.shizuku.ShizukuProvider" android:authorities="${applicationId}.shizuku" android:multiprocess="false" android:enabled="true" android:exported="true" android:permission="android.permission.INTERACT_ACROSS_USERS_FULL"/>
-  <activity android:name=".DetailsActivity" android:exported="false"/>
-  <activity android:name=".PositionSizeActivity" android:exported="false"/>
-  <activity android:name=".MainActivity" android:exported="true">
+  <activity android:name=".AppearanceActivity" android:configChanges="locale|layoutDirection" android:label="@string/indicator_appearance" android:exported="false"/>
+  <activity android:name=".WidgetAppearanceActivity" android:configChanges="locale|layoutDirection" android:label="@string/widget_settings" android:exported="true">
+   <intent-filter>
+    <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE"/>
+   </intent-filter>
+  </activity>
+  <receiver android:name=".IndicatorWidgetProvider" android:label="@string/widget_name" android:exported="false">
+   <intent-filter>
+    <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+   </intent-filter>
+   <meta-data android:name="android.appwidget.provider" android:resource="@xml/indicator_widget_info"/>
+  </receiver>
+  <!-- The first app-language override can also report screenLayout to the picker and its caller. -->
+  <activity android:name=".LanguageActivity" android:configChanges="locale|layoutDirection|screenLayout" android:label="@string/language" android:exported="false"/>
+  <activity android:name=".DetailsActivity" android:configChanges="locale|layoutDirection" android:exported="false"/>
+  <activity android:name=".AllowedPermissionsActivity" android:configChanges="locale|layoutDirection" android:label="@string/allowed_permissions" android:exported="false"/>
+  <activity android:name=".MainActivity" android:configChanges="locale|layoutDirection|screenLayout" android:exported="true">
    <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
   </activity>
   <service android:name=".StatusBarService" android:exported="false" android:stopWithTask="false" android:foregroundServiceType="specialUse">

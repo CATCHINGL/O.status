@@ -25,7 +25,7 @@ class BackChevronView(context: Context) : View(context) {
     init {
         isClickable = true
         isFocusable = true
-        contentDescription = "Back"
+        contentDescription = context.getString(R.string.back)
         minimumWidth = dp(44)
         minimumHeight = dp(44)
     }

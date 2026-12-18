@@ -4,48 +4,133 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.ServiceConnection
 import android.content.pm.PackageManager
+import android.os.Handler
+import android.os.Looper
 import android.os.IBinder
 import rikka.shizuku.Shizuku
 
 class ShizukuAppearanceManager(private val context: Context, private val onColour: (Boolean?) -> Unit) {
+    private val main = Handler(Looper.getMainLooper())
+    private var active = false
+    private var interactive = false
+    private var binding = false
+    private var monitor: IAppearanceCallback? = null
     private var remote: IShizukuAppearanceService? = null
-    private var bound = false
-    private val callback = object : IAppearanceCallback.Stub() { override fun onColourChanged(black: Boolean) = onColour(black) }
-    private val connection = object : ServiceConnection {
-        override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
-            remote = IShizukuAppearanceService.Stub.asInterface(binder); bound = true
-            try { remote?.startMonitor(callback) } catch (_: Throwable) { onColour(null) }
+    private var retryMs = 1000L
+    private val retry = Runnable {
+        if (active && interactive && isAuthorized()) {
+            if (remote == null) bindIfReady() else startMonitor()
         }
-        override fun onServiceDisconnected(name: ComponentName?) { remote = null; bound = false; onColour(null) }
     }
-    private val binderReceived = Shizuku.OnBinderReceivedListener { start() }
-    private val binderDead = Shizuku.OnBinderDeadListener { remote = null; bound = false; onColour(null) }
-    private val permissionResult = Shizuku.OnRequestPermissionResultListener { _, grantResult ->
-        if (grantResult == PackageManager.PERMISSION_GRANTED) start() else onColour(null)
+    private val args = Shizuku.UserServiceArgs(ComponentName(context, ShizukuAppearanceUserService::class.java))
+        .tag("appearance").processNameSuffix("appearance").version(2).daemon(false).debuggable(false)
+
+    private fun startMonitor() {
+        if (!interactive || monitor != null) return
+        val service = remote ?: return
+        val callback = object : IAppearanceCallback.Stub() {
+            override fun onColourChanged(black: Boolean) {
+                main.post { if (monitor === this) { retryMs = 1000L; onColour(black) } }
+            }
+            override fun onColourUnavailable() {
+                main.post { if (monitor === this) onColour(null) }
+            }
+            override fun onMonitorStopped() {
+                main.post { if (monitor === this) retryMonitor() }
+            }
+        }
+        monitor = callback
+        try { service.startMonitor(callback) } catch (_: Exception) { retryMonitor() }
     }
 
-    fun start() {
+    private fun retryMonitor() {
+        monitor = null
+        onColour(null)
+        scheduleRetry()
+    }
+
+    private fun scheduleRetry() {
+        main.removeCallbacks(retry)
+        main.postDelayed(retry, retryMs)
+        retryMs = (retryMs * 2).coerceAtMost(60_000L)
+    }
+
+    private fun disconnected() {
+        main.removeCallbacks(retry)
+        remote = null
+        monitor = null
+        binding = false
+        if (active && interactive) {
+            onColour(null)
+            if (isAuthorized()) scheduleRetry()
+        }
+    }
+
+    private val connection = object : ServiceConnection {
+        override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
+            if (!active) return
+            main.removeCallbacks(retry)
+            binding = true
+            remote = IShizukuAppearanceService.Stub.asInterface(binder)
+            startMonitor()
+        }
+        override fun onServiceDisconnected(name: ComponentName?) = disconnected()
+    }
+    private val binderReceived = Shizuku.OnBinderReceivedListener { bindIfReady() }
+    private val binderDead = Shizuku.OnBinderDeadListener { disconnected() }
+    private val permissionResult = Shizuku.OnRequestPermissionResultListener { _, result ->
+        if (result == PackageManager.PERMISSION_GRANTED) bindIfReady() else disconnected()
+    }
+
+    private fun bindIfReady() {
+        if (!active || !interactive || binding || !isAuthorized()) return
+        binding = true
+        try { Shizuku.bindUserService(args, connection) } catch (_: Exception) { disconnected() }
+    }
+
+    fun start(interactive: Boolean) {
+        active = true
         Shizuku.addBinderReceivedListener(binderReceived)
         Shizuku.addBinderDeadListener(binderDead)
         Shizuku.addRequestPermissionResultListener(permissionResult)
-        if (!isAuthorized()) { onColour(null); return }
-        if (bound) return
-        val args = Shizuku.UserServiceArgs(ComponentName(context.packageName, ShizukuAppearanceUserService::class.java.name))
-            .tag("appearance").processNameSuffix("appearance").version(1).daemon(false).debuggable(false)
-        try { Shizuku.bindUserService(args, connection) } catch (_: Throwable) { onColour(null) }
+        setInteractive(interactive)
+    }
+
+    fun setInteractive(value: Boolean) {
+        if (interactive == value) return
+        interactive = value
+        if (!value) {
+            // Keep the binding, but stop the log reader, focus checks and reconnect timer.
+            main.removeCallbacks(retry)
+            monitor = null
+            try { remote?.stopMonitor() } catch (_: Exception) { }
+        } else if (remote != null) {
+            startMonitor()
+        } else {
+            onColour(null)
+            bindIfReady()
+        }
     }
 
     fun stop() {
-        Shizuku.removeBinderReceivedListener(binderReceived); Shizuku.removeBinderDeadListener(binderDead); Shizuku.removeRequestPermissionResultListener(permissionResult)
-        try { remote?.stopMonitor() } catch (_: Throwable) {}
-        if (bound) try { Shizuku.unbindUserService(Shizuku.UserServiceArgs(ComponentName(context.packageName, ShizukuAppearanceUserService::class.java.name)).tag("appearance").processNameSuffix("appearance").version(1).daemon(false).debuggable(false), connection, true) } catch (_: Throwable) {}
-        remote = null; bound = false; onColour(null)
+        active = false
+        interactive = false
+        Shizuku.removeBinderReceivedListener(binderReceived)
+        Shizuku.removeBinderDeadListener(binderDead)
+        Shizuku.removeRequestPermissionResultListener(permissionResult)
+        try { remote?.stopMonitor() } catch (_: Exception) {}
+        if (binding) try { Shizuku.unbindUserService(args, connection, true) } catch (_: Exception) {}
+        disconnected()
     }
 
     companion object {
         fun isInstalled(context: Context) = try { context.packageManager.getPackageInfo("moe.shizuku.privileged.api", 0); true } catch (_: Exception) { false }
         fun isRunning() = try { Shizuku.pingBinder() } catch (_: Throwable) { false }
         fun isAuthorized() = isRunning() && try { Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED } catch (_: Throwable) { false }
-        fun status(context: Context) = when { !isInstalled(context) -> "Not Installed  ›"; !isRunning() -> "Not Connected  ›"; !isAuthorized() -> "Not Connected  ›"; else -> "Connected" }
+        fun status(context: Context) = context.getString(when {
+            !isInstalled(context) -> R.string.shizuku_not_installed
+            !isRunning() || !isAuthorized() -> R.string.shizuku_not_connected
+            else -> R.string.connected
+        })
     }
 }

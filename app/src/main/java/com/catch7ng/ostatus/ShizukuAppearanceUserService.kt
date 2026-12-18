@@ -8,13 +8,13 @@ import java.util.Locale
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicBoolean
 
 @Keep
 class ShizukuAppearanceUserService : IShizukuAppearanceService.Stub() {
-    private val running = AtomicBoolean(false)
-    private var process: Process? = null
-    private var callback: IAppearanceCallback? = null
+    @Volatile private var running = false
+    @Volatile private var session = 0L
+    @Volatile private var process: Process? = null
+    @Volatile private var callback: IAppearanceCallback? = null
     private val context = ArrayDeque<TraceLine>()
     private val settle = Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "OStatus-AutoColour").apply { isDaemon = true } }
     private val lock = Any()
@@ -25,23 +25,58 @@ class ShizukuAppearanceUserService : IShizukuAppearanceService.Stub() {
     private var pendingWindow: String? = null
     @Volatile private var focusedWindow: String? = null
     @Volatile private var lastColour: Boolean? = null
+    private var lastColourWindow: String? = null
     @Volatile private var lastCommitAt = 0L
 
     override fun startMonitor(cb: IAppearanceCallback?) {
-        callback = cb
-        lastColour?.let { try { cb?.onColourChanged(it) } catch (_: Throwable) {} }
-        if (!running.compareAndSet(false, true)) return
-        Thread(::runLogcat, "OStatus-AutoColourEvents").apply { isDaemon = true }.start()
+        val id = synchronized(lock) {
+            callback = cb
+            lastColour = null
+            if (running) {
+                scheduleFocusCheck(focusedWindow)
+                return
+            }
+            running = true
+            session++
+            focusedWindow = null
+            lastColourWindow = null
+            lastCommitAt = 0
+            context.clear()
+            scheduleFocusCheck(null)
+            session
+        }
+        Thread({ runLogcat(id) }, "OStatus-AutoColourEvents").apply { isDaemon = true }.start()
     }
 
-    private fun runLogcat() {
+    private fun runLogcat(id: Long) {
+        var log: Process? = null
         try {
-            process = ProcessBuilder("logcat", "-v", "threadtime", "WindowManager:D", "*:S").redirectErrorStream(true).start()
-            BufferedReader(InputStreamReader(process!!.inputStream)).use { reader ->
-                while (running.get()) reader.readLine()?.let(::consume) ?: break
+            log = ProcessBuilder("logcat", "-T", "1", "-v", "threadtime", "WindowManager:D", "*:S")
+                .redirectErrorStream(true).start()
+            synchronized(lock) {
+                if (id != session) return
+                process = log
             }
-        } catch (_: Throwable) {
-        } finally { running.set(false) }
+            BufferedReader(InputStreamReader(log.inputStream)).use { reader ->
+                while (running && id == session) {
+                    val line = reader.readLine() ?: break
+                    synchronized(lock) { if (id == session) consume(line) }
+                }
+            }
+        } catch (_: Exception) {
+        } finally {
+            log?.destroy()
+            synchronized(lock) {
+                if (id == session) {
+                    running = false
+                    process = null
+                    focusCheck?.cancel(false)
+                    cancelPending()
+                    lastColour = null
+                    try { callback?.onMonitorStopped() } catch (_: Exception) {}
+                }
+            }
+        }
     }
 
     private fun consume(line: String) {
@@ -49,16 +84,15 @@ class ShizukuAppearanceUserService : IShizukuAppearanceService.Stub() {
         extractFocusedWindow(p.msg)?.let { newWindow ->
             if (newWindow != focusedWindow) {
                 focusedWindow = newWindow
-                synchronized(lock) {
-                    if (pendingWindow != null && pendingWindow != newWindow) cancelPending()
-                    scheduleFocusCheck(newWindow)
-                }
+                if (pendingWindow != null && pendingWindow != newWindow) cancelPending()
+                scheduleFocusCheck(newWindow)
             }
         }
-        synchronized(context) { context.addLast(p); while (context.size > 40) context.removeFirst() }
+        context.addLast(p)
+        if (context.size > 40) context.removeFirst()
         if (!p.msg.contains("updateSystemBarAttributes", true) || !p.msg.contains("statusBarAprRegions=", true)) return
         val black = p.msg.substringAfter("statusBarAprRegions=", "").contains("LIGHT_STATUS_BARS", true)
-        val prior = synchronized(context) { context.toList().dropLast(1) }
+        val prior = context.toList().dropLast(1)
         val header = prior.asReversed().firstOrNull {
             it.pid == p.pid && it.tid == p.tid && p.at - it.at in 0..2000 &&
                 it.msg.contains("updateSystemBarAttributes", true) && it.msg.contains("win=Window{", true)
@@ -71,34 +105,48 @@ class ShizukuAppearanceUserService : IShizukuAppearanceService.Stub() {
 
     // One-shot initial sync when focus changes. This is event-triggered, not polling.
     // It fixes apps that set their status-bar appearance before WindowManager reports the new focus.
-    private fun scheduleFocusCheck(window: String) {
+    private fun scheduleFocusCheck(window: String?) {
         focusCheck?.cancel(false)
-        focusCheck = settle.schedule({ checkFocusedAppearance(window) }, 120L, TimeUnit.MILLISECONDS)
+        val id = session
+        focusCheck = settle.schedule({ checkFocusedAppearance(window, id) }, 120L, TimeUnit.MILLISECONDS)
     }
 
-    private fun checkFocusedAppearance(window: String) {
-        if (focusedWindow != window || !running.get()) return
-        val black = readCurrentAppearance() ?: return
-        if (focusedWindow != window || !running.get()) return
+    private fun checkFocusedAppearance(window: String?, id: Long) {
+        if (id != session || focusedWindow != window || !running) return
+        val black = readCurrentAppearance()
         synchronized(lock) {
-            // A current snapshot is authoritative for the newly focused window.
+            if (id != session || focusedWindow != window || !running) return
+            // A matched window event remains useful when the snapshot format is unavailable.
+            if (black == null && window != null &&
+                (pendingWindow == window || (lastColour != null && lastColourWindow == window))) return
             cancelPending()
-            if (black == lastColour) return
+            lastColourWindow = window
+            // A failed initial snapshot must clear a colour retained from before sleep.
+            if (black == lastColour && black != null) return
             lastColour = black
             lastCommitAt = System.currentTimeMillis()
+            try {
+                if (black == null) callback?.onColourUnavailable() else callback?.onColourChanged(black)
+            } catch (_: Exception) {}
         }
-        try { callback?.onColourChanged(black) } catch (_: Throwable) {}
     }
 
     private fun readCurrentAppearance(): Boolean? {
         return try {
-            val snapshot = ProcessBuilder("dumpsys", "window").redirectErrorStream(true).start()
+            val snapshot = ProcessBuilder("dumpsys", "-t", "2", "window").redirectErrorStream(true).start()
             var result: Boolean? = null
             BufferedReader(InputStreamReader(snapshot.inputStream)).useLines { lines ->
                 for (line in lines) {
                     if (!line.contains("mLastAppearance=", true)) continue
-                    result = line.substringAfter("mLastAppearance=", "")
-                        .substringBefore(' ').contains("LIGHT_STATUS_BARS", true)
+                    val flags = line.substringAfter("mLastAppearance=").trim().substringBefore(' ')
+                    val bits = if (flags.startsWith("0x", true)) flags.drop(2).toIntOrNull(16) else flags.toIntOrNull()
+                    result = when {
+                        bits != null -> bits and android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS != 0
+                        flags.isEmpty() -> false
+                        flags.contains("LIGHT_STATUS_BARS") -> true
+                        flags.split('|').all { it.endsWith("_BARS") } -> false
+                        else -> null
+                    }
                     break
                 }
             }
@@ -115,17 +163,22 @@ class ShizukuAppearanceUserService : IShizukuAppearanceService.Stub() {
     }
 
     private fun commit(g: Long) {
-        val colour: Boolean; val window: String
         synchronized(lock) {
-            if (g != generation) return
-            colour = pendingColour ?: return; window = pendingWindow ?: return
+            if (g != generation || !running || pendingWindow != focusedWindow) return
+            val colour = pendingColour ?: return
+            val now = System.currentTimeMillis()
+            val delay = 400L - (now - lastCommitAt)
+            if (lastColour != null && delay in 1..400) {
+                pending = settle.schedule({ commit(g) }, delay, TimeUnit.MILLISECONDS)
+                return
+            }
             pending = null; pendingColour = null; pendingWindow = null
+            lastColourWindow = focusedWindow
+            if (colour == lastColour) return
+            lastColour = colour
+            lastCommitAt = now
+            try { callback?.onColourChanged(colour) } catch (_: Exception) {}
         }
-        if (window != focusedWindow || colour == lastColour) return
-        val now = System.currentTimeMillis()
-        if (lastColour != null && lastCommitAt > 0L && now - lastCommitAt < 400L) return
-        lastColour = colour; lastCommitAt = now
-        try { callback?.onColourChanged(colour) } catch (_: Throwable) {}
     }
 
     private fun cancelPending() {
@@ -144,6 +197,17 @@ class ShizukuAppearanceUserService : IShizukuAppearanceService.Stub() {
         return TraceLine(at, m.groupValues[6], m.groupValues[7], m.groupValues[8])
     }
 
-    override fun stopMonitor() { running.set(false); synchronized(lock) { focusCheck?.cancel(false); focusCheck = null; cancelPending() }; try { process?.destroy() } catch (_: Throwable) {}; process = null; callback = null }
+    override fun stopMonitor() {
+        val log = synchronized(lock) {
+            session++
+            running = false
+            callback = null
+            focusCheck?.cancel(false)
+            cancelPending()
+            process.also { process = null }
+        }
+        log?.destroy()
+    }
+
     @Keep fun destroy() { stopMonitor(); settle.shutdownNow(); System.exit(0) }
 }

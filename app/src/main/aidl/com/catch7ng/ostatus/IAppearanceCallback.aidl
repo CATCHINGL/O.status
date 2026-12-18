@@ -1,2 +1,6 @@
 package com.catch7ng.ostatus;
-interface IAppearanceCallback { void onColourChanged(boolean black); }
+oneway interface IAppearanceCallback {
+    void onColourChanged(boolean black);
+    void onColourUnavailable();
+    void onMonitorStopped();
+}

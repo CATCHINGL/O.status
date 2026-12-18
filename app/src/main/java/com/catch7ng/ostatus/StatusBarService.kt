@@ -2,10 +2,13 @@ package com.catch7ng.ostatus
 
 import android.app.*
 import android.content.*
+import android.content.res.Configuration
 import android.graphics.PixelFormat
 import android.os.*
 import android.provider.Settings
 import android.view.*
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Observer
 
 class StatusBarService : Service() {
     private lateinit var wm: WindowManager
@@ -18,6 +21,7 @@ class StatusBarService : Service() {
     private var isLeftSide = false
     private var autoHideInFullScreen = true
     private var hiddenForFullScreen = false
+    private var interactive = false
     private var shizukuAppearanceManager: ShizukuAppearanceManager? = null
 
     // Burn-in protection: move the overlay by a tiny, temporary offset over time.
@@ -30,6 +34,7 @@ class StatusBarService : Service() {
     private var pixelShiftIndex = 0
     private var pixelShiftXPx = 0
     private var pixelShiftYPx = 0
+    private val positionPreviewObserver = Observer<Boolean> { updatePixelShifting() }
     private val pixelShiftRunnable = object : Runnable {
         override fun run() {
             if (!::lp.isInitialized) return
@@ -86,30 +91,22 @@ class StatusBarService : Service() {
         } else {
             try { wm.updateViewLayout(v, lp) } catch (_: Exception) { }
         }
-        updateAvoidance()
-        v.invalidate()
     }
 
     private val dndRx = object : BroadcastReceiver() {
         override fun onReceive(c: Context?, i: Intent?) {
-            updateAvoidance()
+            if (!dndReceiverRegistered) return
+            lastDndOn = isDndOn()
+            applyTemporaryPosition()
         }
     }
 
-    private var lastDndOn: Boolean? = null
+    private var lastDndOn = false
     private var dndReceiverRegistered = false
 
-    private fun updateAvoidance() {
-        if (!::wm.isInitialized || !::v.isInitialized || !::lp.isInitialized) return
-        // Left position never uses DND avoidance, so do not even read DND state.
-        if (isLeftSide) {
-            lastDndOn = false
-            applyTemporaryPosition()
-            return
-        }
-        val nm = getSystemService(NotificationManager::class.java)
-        val dndOn = try {
-            when (nm.currentInterruptionFilter) {
+    private fun isDndOn(): Boolean =
+        try {
+            when (getSystemService(NotificationManager::class.java).currentInterruptionFilter) {
                 NotificationManager.INTERRUPTION_FILTER_PRIORITY,
                 NotificationManager.INTERRUPTION_FILTER_NONE,
                 NotificationManager.INTERRUPTION_FILTER_ALARMS -> true
@@ -117,35 +114,41 @@ class StatusBarService : Service() {
             }
         } catch (_: Exception) { false }
 
-        if (lastDndOn != dndOn) lastDndOn = dndOn
-        applyTemporaryPosition()
-    }
-
     private fun applyTemporaryPosition() {
         if (!::wm.isInitialized || !::v.isInitialized || !::lp.isInitialized) return
-        val (screenW, screenH) = displaySizePx()
-        val maxX = (screenW - lp.width).coerceAtLeast(0)
-        val maxY = (screenH - lp.height).coerceAtLeast(0)
-
-        // Right-side DND avoidance remains exactly as before. Pixel shifting is layered
-        // on top and clamped so the overlay can never move outside the current display.
-        val avoidancePx = if (lastDndOn == true && !isLeftSide) dndShiftPx else 0
-        val targetX = (baseMarginPx + avoidancePx + pixelShiftXPx).coerceIn(0, maxX)
-        val targetY = (baseYPx + pixelShiftYPx).coerceIn(0, maxY)
-        if (lp.x != targetX || lp.y != targetY) {
-            lp.x = targetX
-            lp.y = targetY
+        if (updatePositionParams()) {
             try { wm.updateViewLayout(v, lp) } catch (_: Exception) {}
         }
     }
 
-    private fun startPixelShifting() {
+    private fun updatePositionParams(): Boolean {
+        val (screenW, screenH) = displaySizePx()
+        val maxX = (screenW - lp.width).coerceAtLeast(0)
+        val maxY = (screenH - lp.height).coerceAtLeast(0)
+
+        val avoidancePx = if (lastDndOn) dndShiftPx else 0
+        val targetX = (baseMarginPx + avoidancePx + pixelShiftXPx).coerceIn(0, maxX)
+        val targetY = (baseYPx + pixelShiftYPx).coerceIn(0, maxY)
+        if (lp.x == targetX && lp.y == targetY) return false
+        lp.x = targetX
+        lp.y = targetY
+        return true
+    }
+
+    private fun updatePixelShifting() {
         pixelShiftHandler.removeCallbacks(pixelShiftRunnable)
         pixelShiftIndex = 0
         pixelShiftXPx = 0
         pixelShiftYPx = 0
         applyTemporaryPosition()
-        pixelShiftHandler.postDelayed(pixelShiftRunnable, 60_000L)
+        schedulePixelShift()
+    }
+
+    private fun schedulePixelShift() {
+        if (!interactive || OverlayPositionPreview.active.value == true) return
+        if (BurnInProtection.isEnabled(getSharedPreferences("settings", MODE_PRIVATE))) {
+            pixelShiftHandler.postDelayed(pixelShiftRunnable, 60_000L)
+        }
     }
 
 
@@ -198,45 +201,42 @@ class StatusBarService : Service() {
     }
 
 
-    private val batteryRx = object : BroadcastReceiver() {
-        override fun onReceive(c: Context?, i: Intent?) {
-            if (!::v.isInitialized) return
-            val level=i?.getIntExtra(BatteryManager.EXTRA_LEVEL,0)?:0
-            val scale=i?.getIntExtra(BatteryManager.EXTRA_SCALE,100)?:100
-            val st=i?.getIntExtra(BatteryManager.EXTRA_STATUS,-1)?:-1
-            v.batteryPercent=if(scale>0)(level*100/scale).coerceIn(0,100) else 0
-            v.charging=st==BatteryManager.BATTERY_STATUS_CHARGING||st==BatteryManager.BATTERY_STATUS_FULL
-            v.invalidate()
-        }
-    }
+    private lateinit var screen: InteractiveStateMonitor
 
-    private fun resolvedColorMode(): String {
-        val pref = getSharedPreferences("settings", MODE_PRIVATE)
-        val mode = pref.getString("color_mode", null)
-        return when {
-            mode != null -> mode
-            pref.contains("black5") -> if (pref.getBoolean("black5", false)) "black" else "white"
-            else -> "auto"
-        }
-    }
-
-    private fun refreshColorMode() {
-        if (!::v.isInitialized) return
-        val resolvedMode = resolvedColorMode()
-        v.setColorMode(resolvedMode)
-
-        if (resolvedMode == "auto") {
-            if (shizukuAppearanceManager == null) {
-                shizukuAppearanceManager = ShizukuAppearanceManager(this) { black ->
-                    Handler(Looper.getMainLooper()).post {
-                        if (::v.isInitialized) v.setShizukuAutoBlack(black)
-                    }
-                }.also { it.start() }
-            }
+    private fun setInteractive(awake: Boolean) {
+        if (awake == interactive) return
+        interactive = awake
+        shizukuAppearanceManager?.setInteractive(awake)
+        if (awake) {
+            v.start()
+            refreshDndAvoidance(getSharedPreferences("settings", MODE_PRIVATE), resources.displayMetrics.density)
+            applyTemporaryPosition()
+            schedulePixelShift()
+            updateFullScreenVisibility()
         } else {
+            v.pause()
+            unregisterDndReceiverIfNeeded()
+            pixelShiftHandler.removeCallbacks(pixelShiftRunnable)
+        }
+    }
+
+    private val appearanceListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key != "duo_enabled") v.clearDrawingCache()
+        if (key == null || key == BurnInProtection.ENABLED) updatePixelShifting()
+        if (key == null || key.startsWith("indicator_") || key == "battery_percentage") refreshAppearance()
+    }
+
+    private fun refreshAppearance() {
+        if (!::v.isInitialized) return
+        val settings = AppearanceSettings.load(this)
+        v.setAppearanceSettings(settings, getSharedPreferences("settings", MODE_PRIVATE).getBoolean("battery_percentage", false))
+        if (settings.automatic && shizukuAppearanceManager == null) {
+            shizukuAppearanceManager = ShizukuAppearanceManager(this) { black ->
+                v.setShizukuAutoBlack(black)
+            }.also { it.start(interactive) }
+        } else if (!settings.automatic) {
             shizukuAppearanceManager?.stop()
             shizukuAppearanceManager = null
-            v.setShizukuAutoBlack(null)
         }
     }
 
@@ -254,32 +254,25 @@ class StatusBarService : Service() {
         dndReceiverRegistered = false
     }
 
+    private fun refreshDndAvoidance(prefs: SharedPreferences, density: Float) {
+        dndShiftPx = (DndAvoidance.distance(prefs) * density).toInt()
+        // Only watch DND while the user enables avoidance for the right-side overlay.
+        val useAvoidance = interactive && DndAvoidance.isEnabled(prefs) && !isLeftSide
+        if (useAvoidance) registerDndReceiverIfNeeded() else unregisterDndReceiverIfNeeded()
+        lastDndOn = useAvoidance && isDndOn()
+    }
+
     private fun refreshLayoutFromPrefs() {
         if (!::wm.isInitialized || !::v.isInitialized || !::lp.isInitialized) return
         val pref = getSharedPreferences("settings", MODE_PRIVATE)
         val density = resources.displayMetrics.density
-        val newLeftSide = pref.getString("duo_side", "right") == "left"
-
-        if (newLeftSide != isLeftSide) {
-            isLeftSide = newLeftSide
-            lp.gravity = Gravity.TOP or if (isLeftSide) Gravity.START else Gravity.END
-            if (isLeftSide) {
-                unregisterDndReceiverIfNeeded()
-                lastDndOn = false
-            } else {
-                registerDndReceiverIfNeeded()
-                lastDndOn = null
-                updateAvoidance() // one immediate read when entering Right
-            }
-        }
-
-        val baseScale = .62f + pref.getInt("size5", 24) / 200f
-        val scale = baseScale * 1.56f * (pref.getInt("duo_scale_v3_pct", 100) / 100f)
-        lp.width = (36 * density * scale).toInt()
-        lp.height = (36 * density * scale).toInt()
+        isLeftSide = pref.getString("duo_side", "right") == "left"
+        lp.gravity = Gravity.TOP or if (isLeftSide) Gravity.START else Gravity.END
+        lp.width = indicatorSizePx(AppearancePreferences(pref), density)
+        lp.height = lp.width
         clampUserPosition(density)
-        applyTemporaryPosition()
-        try { wm.updateViewLayout(v, lp) } catch (_: Exception) {}
+        refreshDndAvoidance(pref, density)
+        updatePositionParams()
     }
 
     override fun onCreate() {
@@ -289,22 +282,18 @@ class StatusBarService : Service() {
         autoHideInFullScreen = true
         if (!BootPrefs.isEnabled(this)) { stopSelf(); return }
 
-        val nm=getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel("duo5","O.status overlay",NotificationManager.IMPORTANCE_LOW))
-        startForeground(5,Notification.Builder(this,"duo5").setContentTitle("O.status").setContentText("Active").setSmallIcon(android.R.drawable.ic_menu_info_details).build())
+        updateForegroundNotification()
 
         val d=resources.displayMetrics.density
-        val baseScale=.62f+pref.getInt("size5",24)/200f
-        val scale=baseScale * 1.56f * (pref.getInt("duo_scale_v3_pct",100)/100f)
-        val resolvedMode = resolvedColorMode()
-        v=DuoIndicatorView(this, resolvedMode, pref.getBoolean("battery_percentage", BootPrefs.batteryPercentage(this)))
-        refreshColorMode()
+        val size = indicatorSizePx(AppearancePreferences(pref), d)
+        v = DuoIndicatorView(this, AppearanceSettings.load(this), pref.getBoolean("battery_percentage", false))
+        pref.registerOnSharedPreferenceChangeListener(appearanceListener)
+        refreshAppearance()
         wm=getSystemService(WINDOW_SERVICE) as WindowManager
         baseMarginPx=((pref.getInt("margin5",7) + pref.getInt("duo_h_offset",0))*d).toInt()
         isLeftSide = pref.getString("duo_side","right") == "left"
-        dndShiftPx=(30*d).toInt()
         lp=WindowManager.LayoutParams(
-            (36*d*scale).toInt(), (36*d*scale).toInt(), WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            size, size, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
             PixelFormat.TRANSLUCENT
@@ -314,30 +303,46 @@ class StatusBarService : Service() {
             if (Build.VERSION.SDK_INT >= 28) layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
         }
         clampUserPosition(d)
+        refreshDndAvoidance(pref, d)
+        updatePositionParams()
         wm.addView(v,lp)
         overlayAttached = true
-        registerReceiver(batteryRx,IntentFilter(Intent.ACTION_BATTERY_CHANGED))
-        // DND avoidance only applies on the right. Right side is event-driven: read
-        // current state once, then wait for Android's interruption-filter broadcast.
-        // Left side performs no DND read and registers no DND receiver at all.
-        if (!isLeftSide) {
-            registerDndReceiverIfNeeded()
-            updateAvoidance()
-        } else {
-            lastDndOn = false
-            applyTemporaryPosition()
-        }
-        startPixelShifting()
+        OverlayPositionPreview.active.observeForever(positionPreviewObserver)
         startFullScreenWatcher()
-        v.start()
+        screen = InteractiveStateMonitor.shared(this)
+        screen.subscribe(::setInteractive)
+        IndicatorWidgets.connect(this)
+    }
+
+    private var notificationLanguageTags: String? = null
+
+    private fun updateForegroundNotification() {
+        val localized = ContextCompat.getContextForLanguage(this)
+        val languageTags = localized.resources.configuration.locales.toLanguageTags()
+        if (notificationLanguageTags == languageTags) return
+        val channelId = "duo5"
+        val channel = NotificationChannel(channelId, localized.getString(R.string.notification_channel_overlay), NotificationManager.IMPORTANCE_LOW)
+        getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+        val notification = Notification.Builder(this, channelId)
+            .setContentTitle(localized.getString(R.string.app_name))
+            .setContentText(localized.getString(R.string.notification_active))
+            .setSmallIcon(android.R.drawable.ic_menu_info_details)
+            .build()
+        startForeground(5, notification)
+        notificationLanguageTags = languageTags
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (::v.isInitialized) updateForegroundNotification()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        refreshColorMode()
-        if (::v.isInitialized) {
-            val pref = getSharedPreferences("settings", MODE_PRIVATE)
-            v.setBatteryPercentageEnabled(pref.getBoolean("battery_percentage", BootPrefs.batteryPercentage(this)))
-        }
+        if (::screen.isInitialized) screen.sync()
+        refreshAppearance()
+        // The settings activity starts the service again after a phone permission grant.
+        if (interactive) v.refreshCellular()
+        if (::v.isInitialized) updateForegroundNotification()
         refreshLayoutFromPrefs()
         ensureOverlayAttached()
         return START_STICKY
@@ -355,8 +360,10 @@ class StatusBarService : Service() {
         super.onTaskRemoved(rootIntent)
     }
     override fun onDestroy() {
-        try{unregisterReceiver(batteryRx)}catch(_:Exception){}
+        getSharedPreferences("settings", MODE_PRIVATE).unregisterOnSharedPreferenceChangeListener(appearanceListener)
+        if (::screen.isInitialized) screen.unsubscribe(::setInteractive)
         unregisterDndReceiverIfNeeded()
+        OverlayPositionPreview.active.removeObserver(positionPreviewObserver)
         pixelShiftHandler.removeCallbacks(pixelShiftRunnable)
         if (::v.isInitialized) v.setOnApplyWindowInsetsListener(null)
         shizukuAppearanceManager?.stop()
