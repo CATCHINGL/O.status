@@ -34,6 +34,8 @@ object GeistTypography {
             }
             view.typeface = font(view, weight)
             view.includeFontPadding = false
+            // Use Geist's line metrics even when Android draws CJK glyphs with a fallback font.
+            view.isFallbackLineSpacing = false
         }
         if (view is ViewGroup) {
             for (i in 0 until view.childCount) applyRecursive(view.getChildAt(i))

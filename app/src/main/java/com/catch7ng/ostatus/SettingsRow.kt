@@ -69,7 +69,10 @@ internal class SettingsRow(
     private val gap = dp(4)
 
     init {
-        setPaddingRelative(dp(16), dp(if (titleAction == null) 9 else 3), dp(14), dp(if (titleAction == null) 9 else 3))
+        // Two lines at the default text size fit in 54dp. Let larger text grow the row.
+        val textInset = dp(6)
+        val rowInset = if (titleAction == null) textInset else dp(3)
+        setPaddingRelative(dp(16), rowInset, dp(14), rowInset)
         minimumHeight = dp(54)
         val labels = if (subtitle == null) label else LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
@@ -79,7 +82,7 @@ internal class SettingsRow(
         heading = if (titleAction == null) labels else LinearLayout(context).apply {
             gravity = Gravity.CENTER_VERTICAL
             // Keep the same text inset as rows without a help button when the title wraps.
-            labels.setPaddingRelative(0, dp(6), 0, dp(6))
+            labels.setPaddingRelative(0, textInset - rowInset, 0, textInset - rowInset)
             addView(labels, LinearLayout.LayoutParams(-2, -2, 1f))
             titleAction.scaleType = ImageView.ScaleType.MATRIX
             addView(titleAction, LinearLayout.LayoutParams(helpWidth, helpWidth))
